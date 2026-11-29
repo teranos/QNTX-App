@@ -18,7 +18,9 @@
   name = "App idle";
 
   on = {
-    pull_request.paths = [ "ci/app-idle/**" "ci/app-idle.nix" ".github/workflows/app-idle.yml" "power/**" "shake/**" "src/**" "tauri.conf.json" "tauri.ios.conf.json" "Info.ios.plist" "Cargo.toml" "Cargo.lock" ];
+    # "right, but idle soak, you would say, maybe its better if it was once a week or so, not after every commit. its like a sentry thing,"
+    # 「[Opus 5.5] Not on a pull request: an hour of the app left alone says nothing a commit asks. Dispatched」
+    # 「[Opus 5.5] by hand when a change is meant to be read this way.」
     workflow_dispatch = null;
     # "Schedule per week": what it reads is sent to Sentry, and one run a push
     # is too few to see anything in. Monday, off the hour so it does not queue
