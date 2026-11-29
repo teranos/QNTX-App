@@ -35,15 +35,17 @@ final class TheIslandAgainstARealNode: XCTestCase {
         try await waitsNodeIsAsked("/api/phones", ["token": String(repeating: "cc33", count: 16), "platform": "ios"])
     }
 
-    // What the node refuses comes back as the island's failure, with the node's words.
+    // "i want A2UI typed sacred error throught the call chain from where it starts to whre it ends"
+    // 「[Opus 5.5] What the node refuses comes back as what the node answered, received and passed on with the」
+    // 「[Opus 5.5] island's line (Island.received): the node's words whole in it, and its status in the trace.」
     func testWhatTheNodeRefusesIsTheIslandsFailure() async {
         waitsTestedAgainst = WaitsTestedAgainst(node: node.node, session: String(repeating: "0", count: 64))
         do {
             try await waitsNodeIsAsked("/api/phones", ["token": String(repeating: "cc33", count: 16), "platform": "ios"])
             XCTFail("the node took a token from a session it never made")
         } catch let error as SacredError {
-            XCTAssertEqual(error.title, "the node did not do what was pressed")
-            XCTAssertTrue(error.why.contains("401"), error.why)
+            XCTAssertEqual(error.trace.last, "the app pressed /api/phones and was answered 401")
+            XCTAssertFalse(error.title.isEmpty)
         } catch {
             XCTFail("it failed with what is no SacredError: \(error)")
         }
@@ -55,8 +57,10 @@ final class TheIslandAgainstARealNode: XCTestCase {
             try await waitsNodeIsAsked("/api/phones", ["token": "not-hex", "platform": "ios"])
             XCTFail("the node took what is no token")
         } catch let error as SacredError {
-            XCTAssertTrue(error.why.contains("400"), error.why)
-            XCTAssertTrue(error.raw?.contains("token") == true, String(describing: error.raw))
+            XCTAssertEqual(error.trace.last, "the app pressed /api/phones and was answered 400")
+            XCTAssertTrue(
+                error.raw?.contains("token") == true || error.title.contains("token"),
+                "the node's words are not in what came back: \(error.title) \(String(describing: error.raw))")
         } catch {
             XCTFail("it failed with what is no SacredError: \(error)")
         }
@@ -115,8 +119,10 @@ final class APressReachesARealNode: XCTestCase {
             try await waitsNodeIsAsked("/api/collected/release", ["to": waitsFor])
             XCTFail("what waits for an agent the node does not serve was sent")
         } catch let error as SacredError {
-            XCTAssertEqual(error.title, "the node did not do what was pressed")
-            XCTAssertTrue(error.raw?.contains("try 1") == true, String(describing: error.raw))
+            XCTAssertEqual(error.trace.last?.hasPrefix("the app pressed /api/collected/release and was answered"), true)
+            XCTAssertTrue(
+                error.raw?.contains("try 1") == true || error.title.contains("try 1"),
+                "the node's words are not in what came back: \(error.title) \(String(describing: error.raw))")
         }
         let afterSend = try await waiting()
         let failed = try XCTUnwrap(afterSend)
