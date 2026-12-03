@@ -6,7 +6,7 @@
 
 use std::time::{Duration, Instant};
 
-use sentry::{metrics, protocol::Unit};
+use sacred_error::report::sentry::{metrics, protocol::Unit};
 use tauri::{AppHandle, Runtime};
 
 /// How long between two readings.
@@ -50,7 +50,7 @@ pub fn watch<R: Runtime>(app: AppHandle<R>) {
                 Ok(reading) => report(&reading, &mut sampler, Instant::now()),
                 Err(err) => {
                     eprintln!("the phone did not say its power state: {err}");
-                    sentry::capture_error(&err);
+                    sacred_error::report::failed(&err);
                 }
             }
             std::thread::sleep(EVERY);
