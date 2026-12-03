@@ -4163,7 +4163,7 @@ checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 [[package]]
 name = "sacred-error"
 version = "0.1.0"
-source = "git+https://github.com/teranos/sacred-error?rev=30fec3a0b46b877fe4d5225d49833f2f767d7dd2#30fec3a0b46b877fe4d5225d49833f2f767d7dd2"
+source = "git+https://github.com/teranos/sacred-error?rev=3977baef6e137d28cc0d42471c3ee57365079bed#3977baef6e137d28cc0d42471c3ee57365079bed"
 dependencies = [
  "sentry",
  "serde",

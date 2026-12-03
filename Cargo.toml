@@ -51,7 +51,7 @@ share = { path = "share" }
 # The one log a phone keeps that reaches anyone. The wall denies panics in
 # this crate; what this catches is everything under it that still can.
 # rustls, not native-tls: native-tls needs openssl-sys, uncompilable for Android.
-sacred-error = { git = "https://github.com/teranos/sacred-error", rev = "30fec3a0b46b877fe4d5225d49833f2f767d7dd2", features = ["report-app"] }
+sacred-error = { git = "https://github.com/teranos/sacred-error", rev = "3977baef6e137d28cc0d42471c3ee57365079bed", features = ["report-app"] }
 
 # Desktop-only plugins (not available on iOS/Android)
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
