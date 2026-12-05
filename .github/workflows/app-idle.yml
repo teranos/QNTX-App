@@ -110,21 +110,6 @@
   },
   "name": "App idle",
   "on": {
-    "pull_request": {
-      "paths": [
-        "ci/app-idle/**",
-        "ci/app-idle.nix",
-        ".github/workflows/app-idle.yml",
-        "power/**",
-        "shake/**",
-        "src/**",
-        "tauri.conf.json",
-        "tauri.ios.conf.json",
-        "Info.ios.plist",
-        "Cargo.toml",
-        "Cargo.lock"
-      ]
-    },
     "schedule": [
       {
         "cron": "23 6 * * 1"

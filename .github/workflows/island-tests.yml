@@ -11,7 +11,7 @@
           "uses": "actions/checkout@v5",
           "with": {
             "path": "ios-common",
-            "ref": "v0.3.4",
+            "ref": "v0.4.7",
             "repository": "teranos/ios-common"
           }
         },

@@ -21,13 +21,10 @@ mod android;
 fn ran(result: tauri::Result<()>) {
     if let Err(err) = result {
         eprintln!("tauri application did not run: {err}");
-        sentry::capture_error(&err);
+        sacred_error::report::failed(&err);
         // exit runs no destructors, so the guard never flushes; this does.
-        if let Some(client) = sentry::Hub::current().client() {
-            let flushed = client.close(Some(std::time::Duration::from_secs(2)));
-            if !flushed {
-                eprintln!("the failure above did not reach sentry within 2s");
-            }
+        if !sacred_error::report::close(std::time::Duration::from_secs(2)) {
+            eprintln!("the failure above did not reach sentry within 2s");
         }
         std::process::exit(1);
     }
@@ -40,10 +37,22 @@ const SENTRY_DSN: &str = "https://a67b1d3869b2fadc7a314746a35039f4@o451199040546
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let mut options = sentry::ClientOptions::default();
-    options.release = option_env!("QNTX_TAG").map(Into::into).or_else(|| sentry::release_name!());
-    options.send_default_pii = true;
-    let _sentry = sentry::init((SENTRY_DSN, options));
+    let reporting = sacred_error::report::report(sacred_error::report::Reporting {
+        dsn: SENTRY_DSN.to_string(),
+        release: Some(option_env!("QNTX_TAG").map_or_else(
+            || concat!(env!("CARGO_PKG_NAME"), "@", env!("CARGO_PKG_VERSION")).to_string(),
+            str::to_string,
+        )),
+        send_default_pii: true,
+        ..Default::default()
+    });
+    let _reporting = match reporting {
+        Ok(open) => Some(open),
+        Err(why) => {
+            eprintln!("the app reports nothing: {why}");
+            None
+        }
+    };
 
     // Initialize platform-specific features
     #[cfg(target_os = "ios")]

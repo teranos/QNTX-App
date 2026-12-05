@@ -2,7 +2,7 @@
 // The island's own Swift, compiled and tested in the iPhone Simulator: the
 // same files the app and its widget compile, teranos/ios-common's island/ at
 // the tag Cargo.toml takes the sheet from, checked out beside this repo as
-// ios-common/ and linked here, with the same Sentry and SacredError the build
+// 「[Opus 5.5] ios-common/ and linked here, with the same SacredError the build」
 // pins (ios-common's apple/ios-project.py).
 //
 //   xcodebuild test -scheme IslandTests -destination 'platform=iOS Simulator,name=<an iPhone>'
@@ -12,15 +12,14 @@ let package = Package(
     name: "IslandTests",
     platforms: [.iOS("17.2")],
     dependencies: [
-        .package(url: "https://github.com/getsentry/sentry-cocoa", exact: "9.32.0"),
-        .package(url: "https://github.com/teranos/sacred-error", revision: "7afcdfd0c060669ad7032f07467f61761a7fac39"),
+        .package(url: "https://github.com/teranos/sacred-error", revision: "54f3f4be6f3da8b09246cceecc966fc99cae1031"),
     ],
     targets: [
         .target(
             name: "Island",
             dependencies: [
-                .product(name: "Sentry", package: "sentry-cocoa"),
                 .product(name: "SacredError", package: "sacred-error"),
+                .product(name: "SacredErrorReport", package: "sacred-error"),
             ],
             path: "Sources",
             // Objective-C, which a Swift target does not hold: it only begins the hand-over at launch.
