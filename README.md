@@ -137,3 +137,19 @@ agent submission are follow-up work. Distribution stays disabled until that
 consumer and the App Group provisioning are ready. See [share/README.md](share/README.md)
 for the bridge, signing setup, and device acceptance checks. Android receiving
 is not implemented by this iOS increment.
+
+[[Mobile phone]] [[QNTX Web]] client.
+
+
+[[tauri]]
+
+on [[testflight]]
+
+shake > [[ADR-054-ROOT-SHAKE]]
+
+Following [[Apple]] [[Human Interface Guidelines]] where applicable while retaining our heavy use of [[Elements]]
+
+[[iPhone]]
+
+TODO: bring desktop App distribution back on the table.
+
