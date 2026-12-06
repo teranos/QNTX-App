@@ -36,8 +36,8 @@
           }
         },
         {
-          "name": "ios-common v0.4.7",
-          "run": "git clone -q --depth 1 --branch v0.4.7 https://github.com/teranos/ios-common \"$RUNNER_TEMP/ios-common\"\necho \"IOS_COMMON=$RUNNER_TEMP/ios-common/apple\" >> \"$GITHUB_ENV\"\n"
+          "name": "ios-common v0.4.9",
+          "run": "git clone -q --depth 1 --branch v0.4.9 https://github.com/teranos/ios-common \"$RUNNER_TEMP/ios-common\"\necho \"IOS_COMMON=$RUNNER_TEMP/ios-common/apple\" >> \"$GITHUB_ENV\"\n"
         },
         {
           "uses": "actions/checkout@v5",
