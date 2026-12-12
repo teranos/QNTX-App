@@ -179,9 +179,9 @@ in
         }
 
         {
-          name = "Fetch tauri-cli 2.12.6";
+          name = "Fetch tauri-cli 2.13.0";
           run = ''
-            curl -sSL -o cargo-tauri.tgz https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.12.6/cargo-tauri-x86_64-unknown-linux-gnu.tgz
+            curl -sSL -o cargo-tauri.tgz https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.0/cargo-tauri-x86_64-unknown-linux-gnu.tgz
             mkdir -p "$HOME/.cargo/bin"
             tar -xzf cargo-tauri.tgz -C "$HOME/.cargo/bin"
             rm cargo-tauri.tgz
