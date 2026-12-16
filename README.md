@@ -147,7 +147,7 @@ on [[testflight]]
 
 shake > [[ADR-054-ROOT-SHAKE]]
 
-Following [[Apple]] [[Human Interface Guidelines]] where applicable while retaining our heavy use of [[Elements]]
+Following [[sbvh-nl/q.sbvh.nl/APPLE]] [[Human Interface Guidelines]] where applicable while retaining our heavy use of [[Elements]]
 
 [[iPhone]]
 
