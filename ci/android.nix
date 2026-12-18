@@ -89,6 +89,7 @@ in
           name = "What main is";
           id = "qntx";
           working-directory = "qntx";
+          env.QNTX_NODE = "\${{ inputs.backend_url || '${backendUrl}' }}";
           run = ''
             built=$(git describe --tags --match 'v*')
             version=$(git tag -l 'v*' | sort -V | tail -1)
@@ -96,6 +97,8 @@ in
             echo "built=$built" >> "$GITHUB_OUTPUT"
             echo "version=''${version#v}" >> "$GITHUB_OUTPUT"
             echo "QNTX_TAG=$built" >> "$GITHUB_ENV"
+            # The node the shell's errors go to first (src/lib.rs), the one the page is built against.
+            echo "QNTX_NODE=$QNTX_NODE" >> "$GITHUB_ENV"
             echo "building $built as $version"
           '';
         }

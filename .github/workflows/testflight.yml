@@ -58,9 +58,12 @@
           }
         },
         {
+          "env": {
+            "QNTX_NODE": "${{ inputs.backend_url || 'https://api.q.sbvh.nl' }}"
+          },
           "id": "qntx",
           "name": "What main is",
-          "run": "built=$(git describe --tags --match 'v*')\nversion=$(git tag -l 'v*' | sort -V | tail -1)\ntest -n \"$built\" && test -n \"$version\"\necho \"built=$built\" >> \"$GITHUB_OUTPUT\"\necho \"version=${version#v}\" >> \"$GITHUB_OUTPUT\"\necho \"QNTX_TAG=$built\" >> \"$GITHUB_ENV\"\necho \"building $built as $version\"\n",
+          "run": "built=$(git describe --tags --match 'v*')\nversion=$(git tag -l 'v*' | sort -V | tail -1)\ntest -n \"$built\" && test -n \"$version\"\necho \"built=$built\" >> \"$GITHUB_OUTPUT\"\necho \"version=${version#v}\" >> \"$GITHUB_OUTPUT\"\necho \"QNTX_TAG=$built\" >> \"$GITHUB_ENV\"\n# The node the shell's errors go to first (src/lib.rs), the one the page and the island are built against.\necho \"QNTX_NODE=$QNTX_NODE\" >> \"$GITHUB_ENV\"\necho \"building $built as $version\"\n",
           "working-directory": "qntx"
         },
         {
