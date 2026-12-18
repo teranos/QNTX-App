@@ -37,10 +37,10 @@ const SENTRY_DSN: &str = "https://a67b1d3869b2fadc7a314746a35039f4@o451199040546
 
 // "so what if that dsn is our own node, and it forwards?"
 // "no, im saying, it sits next to it, as a 2nd dsn, and we still send to sentry if we cant send to the node"
-// The node the build carries (QNTX_NODE, the same backend_url the page and the
-// island are built with) keeps the app's errors first, as qntx-app, at its
-// ix/sentry. Sentry gets an error only when the node does not take it.
-// A build that names no node reports to Sentry alone.
+// 「[Opus 5.5] The node the build carries (QNTX_NODE, the same backend_url the page and the」
+// 「[Opus 5.5] island are built with) keeps the app's errors first, as qntx-app, at its」
+// 「[Opus 5.5] ix/sentry. Sentry gets an error only when the node does not take it.」
+// 「[Opus 5.5] A build that names no node reports to Sentry alone.」
 fn node_dsn(node: Option<&str>) -> String {
     let Some(base) = node.map(str::trim).filter(|n| !n.is_empty()) else {
         return String::new();
