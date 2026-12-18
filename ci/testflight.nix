@@ -17,6 +17,13 @@ let
     node = backend;
     # 「[Opus 5.5] Where the island sends every failure: Sentry's qntx-island project.」
     sentry = "\${{ vars.ISLAND_SENTRY_DSN }}";
+    # "why cant the service, the lambda own this"
+    # 「[Opus 5.5] remote-notification-service's phone door: the island hands it the phone's tokens as it hands the node them.」
+    service = {
+      url = "\${{ vars.ISLAND_SERVICE_URL }}";
+      phone = "\${{ vars.ISLAND_SERVICE_PHONE }}";
+      secret = "\${{ secrets.ISLAND_SERVICE_SECRET }}";
+    };
   };
   tag = (builtins.fromTOML (builtins.readFile ../Cargo.toml)).dependencies.sheet.tag;
 in

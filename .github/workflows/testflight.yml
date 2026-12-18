@@ -36,8 +36,8 @@
           }
         },
         {
-          "name": "ios-common v0.4.19",
-          "run": "git clone -q --depth 1 --branch v0.4.19 https://github.com/teranos/ios-common \"$RUNNER_TEMP/ios-common\"\necho \"IOS_COMMON=$RUNNER_TEMP/ios-common/apple\" >> \"$GITHUB_ENV\"\n"
+          "name": "ios-common v0.4.26",
+          "run": "git clone -q --depth 1 --branch v0.4.26 https://github.com/teranos/ios-common \"$RUNNER_TEMP/ios-common\"\necho \"IOS_COMMON=$RUNNER_TEMP/ios-common/apple\" >> \"$GITHUB_ENV\"\n"
         },
         {
           "uses": "actions/checkout@v5",
@@ -123,6 +123,9 @@
             "ISLAND": "${{ runner.temp }}/ios-common/island",
             "ISLAND_NODE": "${{ inputs.backend_url || 'https://api.q.sbvh.nl' }}",
             "ISLAND_SENTRY_DSN": "${{ vars.ISLAND_SENTRY_DSN }}",
+            "ISLAND_SERVICE_PHONE": "${{ vars.ISLAND_SERVICE_PHONE }}",
+            "ISLAND_SERVICE_SECRET": "${{ secrets.ISLAND_SERVICE_SECRET }}",
+            "ISLAND_SERVICE_URL": "${{ vars.ISLAND_SERVICE_URL }}",
             "PROVISIONING_PROFILE": "QNTX"
           },
           "if": "steps.signing.outputs.held == 'true'",
