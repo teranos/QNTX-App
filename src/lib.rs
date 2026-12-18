@@ -35,9 +35,29 @@ fn ran(result: tauri::Result<()>) {
 // workflow built from, so an event says which frontend it was carrying.
 const SENTRY_DSN: &str = "https://a67b1d3869b2fadc7a314746a35039f4@o4511990405464064.ingest.de.sentry.io/4512033476902992";
 
+// "so what if that dsn is our own node, and it forwards?"
+// "no, im saying, it sits next to it, as a 2nd dsn, and we still send to sentry if we cant send to the node"
+// The node the build carries (QNTX_NODE, the same backend_url the page and the
+// island are built with) keeps the app's errors first, as qntx-app, at its
+// ix/sentry. Sentry gets an error only when the node does not take it.
+// A build that names no node reports to Sentry alone.
+fn node_dsn(node: Option<&str>) -> String {
+    let Some(base) = node.map(str::trim).filter(|n| !n.is_empty()) else {
+        return String::new();
+    };
+    let Some((scheme, rest)) = base.split_once("://") else {
+        return String::new();
+    };
+    if (scheme != "https" && scheme != "http") || rest.is_empty() || rest.contains('@') {
+        return String::new();
+    }
+    format!("{scheme}://qntx-app@{}/ix/sentry/1", rest.trim_end_matches('/'))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let reporting = sacred_error::report::report(sacred_error::report::Reporting {
+        node: node_dsn(option_env!("QNTX_NODE")),
         dsn: SENTRY_DSN.to_string(),
         release: Some(option_env!("QNTX_TAG").map_or_else(
             || concat!(env!("CARGO_PKG_NAME"), "@", env!("CARGO_PKG_VERSION")).to_string(),
@@ -121,5 +141,24 @@ pub fn run() {
             .plugin(shake::init())
             .plugin(share::init())
             .run(tauri::generate_context!()));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::node_dsn;
+
+    #[test]
+    fn the_node_is_its_ix_sentry_sent_as_qntx_app() {
+        assert_eq!(node_dsn(Some("https://api.q.sbvh.nl")), "https://qntx-app@api.q.sbvh.nl/ix/sentry/1");
+        assert_eq!(node_dsn(Some("https://api.q.sbvh.nl/")), "https://qntx-app@api.q.sbvh.nl/ix/sentry/1");
+        assert_eq!(node_dsn(Some("http://localhost:8820")), "http://qntx-app@localhost:8820/ix/sentry/1");
+    }
+
+    #[test]
+    fn no_node_is_sentry_alone() {
+        for none in [None, Some(""), Some("  "), Some("api.q.sbvh.nl"), Some("ftp://x"), Some("https://"), Some("https://a@b")] {
+            assert_eq!(node_dsn(none), "", "{none:?}");
+        }
     }
 }
