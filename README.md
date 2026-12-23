@@ -145,9 +145,9 @@ is not implemented by this iOS increment.
 
 on [[testflight]]
 
-shake > [[ADR-054-ROOT-SHAKE]]
+shake > [ADR-054-ROOT-SHAKE](https://github.com/teranos/QNTX/blob/main/docs/adr/ADR-054-ROOT-SHAKE.md)
 
-Following [[sbvh-nl/q.sbvh.nl/APPLE]] [[Human Interface Guidelines]] where applicable while retaining our heavy use of [[Elements]]
+Following [APPLE](https://github.com/sbvh-nl/q.sbvh.nl/blob/master/APPLE.md) [[Human Interface Guidelines]] where applicable while retaining our heavy use of [[Elements]]
 
 [[iPhone]]
 
