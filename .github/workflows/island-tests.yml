@@ -11,7 +11,7 @@
           "uses": "actions/checkout@v5",
           "with": {
             "path": "ios-common",
-            "ref": "approval-on-the-phone-1",
+            "ref": "approval-on-the-phone-3",
             "repository": "teranos/ios-common"
           }
         },
