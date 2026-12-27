@@ -9,8 +9,15 @@
 # at the tag Cargo.toml takes the sheet from), compiled for the Simulator with
 # what the build pins, and what it asks of a QNTX node tested before any build
 # reaches a phone (ci/island-tests). Nothing here reaches TestFlight.
+#
+# 「[Opus 5.6] The Xcode is the one ios-common ships the island with, and the iPhone its own: on macos-15's 16.4 the island」
+# 「[Opus 5.6] of v0.4.63 did not compile, while the app with it was built and on the phone.」
 let
   tag = (builtins.fromTOML (builtins.readFile ../Cargo.toml)).dependencies.sheet.tag;
+  xcode = import "${builtins.fetchGit {
+    url = "https://github.com/teranos/ios-common";
+    ref = "refs/tags/${tag}";
+  }}/ci/xcode.nix";
 in
 {
   name = "Island tests";
@@ -26,10 +33,11 @@ in
 
   jobs.tests = {
     name = "The island, tested in the iPhone Simulator";
-    runs-on = "macos-15";
+    runs-on = xcode.image;
     timeout-minutes = 90;
     steps = [
       { uses = "actions/checkout@v5"; }
+      xcode.step
       # The island, where it is kept.
       {
         uses = "actions/checkout@v5";
@@ -87,17 +95,7 @@ in
           test "''${answer##* }" = 200
         '';
       }
-      {
-        name = "Boot an iPhone";
-        run = ''
-          RUNTIME=$(xcrun simctl list runtimes available -j | jq -r '[.runtimes[] | select(.platform == "iOS")] | sort_by(.version) | last | .identifier')
-          UDID=$(xcrun simctl list devices available -j | jq -r --arg rt "$RUNTIME" '[.devices[$rt][] | select(.name | startswith("iPhone"))] | first | .udid')
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
-          echo "runtime: $RUNTIME"
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
-        '';
-      }
+      xcode.boot
       {
         name = "Test the island";
         working-directory = "ci/island-tests";
