@@ -72,13 +72,27 @@ struct UsageRow: Hashable {
   var share: Double
   var heading: Double
   var kind = Kind.spent
+  /// 「[Opus 5.6] Why it was not read, or not now. What is left is not known then, and is grey.」
+  var why: String?
 }
 
-/// 「[Opus 5.6] What stands under the row that was tapped: more, the max as it is, and less.」
+/// 「[Opus 5.6] What stands under the row that was tapped: more, the max as it is, and less, which is empty where there is no less.」
 struct UsageKeys: Hashable {
   var more: String
   var says: String
   var less: String
+}
+
+/// 「[Opus 5.6] Why none of it was read now: named in the head, and whole under it once that is tapped.」
+struct UsageFailure: Hashable, Codable {
+  var title: String
+  var why: String
+}
+
+/// 「[Opus 5.6] What can be tapped: a row or the head by its name, and a step of a row's max.」
+enum UsagePress: Hashable {
+  case opens(String)
+  case steps(String, Int)
 }
 
 // "i want the usage line to take full width"
@@ -92,6 +106,7 @@ struct UsageLine {
 
   let parts: [Part]
   let nameInk: UsageColour
+  let says: String
   let usedAt: CGFloat
   let usedInk: UsageColour
   let ofAt: CGFloat
@@ -101,20 +116,23 @@ struct UsageLine {
     let share = min(1, max(0, row.share)), heading = min(1, max(share, row.heading))
     let used = (share * wide).rounded(), headed = (heading * wide).rounded()
     let paid = row.kind == .paidBefore
+    // 「[Opus 5.6] Nothing read is a line of nothing known.」
+    let says = row.used.isEmpty ? "not read" : row.used
     // 「[Opus 5.6] A part of nothing is not drawn.」
     let parts = [
       Part(colour: paid ? .usedPaidBefore : .used, from: 0, to: used),
-      Part(colour: paid ? .headingPaidBefore : .heading, from: used, to: headed),
-      Part(colour: .left, from: headed, to: wide),
+      Part(colour: paid ? .headingPaidBefore : .heading, from: used, to: row.why == nil ? headed : used),
+      Part(colour: row.why == nil ? .left : .grey, from: row.why == nil ? headed : used, to: wide),
     ].filter { $0.to > $0.from }
     func ink(_ from: CGFloat, _ to: CGFloat) -> UsageColour {
       UsageColour.ink(on: parts.filter { $0.from < to && $0.to > from }.map(\.colour))
     }
-    let nameWide = CGFloat(row.name.count) * Law.letter, usedWide = CGFloat(row.used.count) * Law.letter
+    let nameWide = CGFloat(row.name.count) * Law.letter, usedWide = CGFloat(says.count) * Law.letter
     // 「[Opus 5.6] The number ends where what was used ends, and stands beside the name where that is too narrow for both.」
     let fits = used >= Law.edge + nameWide + Law.apart + usedWide + Law.edge
     let usedAt = fits ? used - Law.edge - usedWide : Law.edge + nameWide + Law.apart
     self.parts = parts
+    self.says = says
     self.usedAt = usedAt
     nameInk = ink(Law.edge, Law.edge + nameWide)
     usedInk = ink(usedAt, usedAt + usedWide)
@@ -155,7 +173,7 @@ private struct LineDrawn: View {
           ForEach(line.parts, id: \.self) { $0.colour.drawn.frame(width: $0.to - $0.from) }
         }
         Text(row.name).font(Law.name).foregroundColor(line.nameInk.drawn).stands(Law.barStands).offset(x: Law.edge)
-        Text(row.used).foregroundColor(line.usedInk.drawn).stands(Law.barStands).offset(x: line.usedAt)
+        Text(line.says).foregroundColor(line.usedInk.drawn).stands(Law.barStands).offset(x: line.usedAt)
         if let of = row.of { Text(of).foregroundColor(line.ofInk.drawn).stands(Law.barStands).offset(x: line.ofAt) }
       }
     }
@@ -170,7 +188,7 @@ private struct RowDrawn: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Law.between) {
       LineDrawn(row: row)
-      if opened {
+      if opened, !row.says.isEmpty {
         Text(row.says).font(Law.says).foregroundColor(UsageColour.grey.drawn).stands(Law.saysStands)
           .frame(height: Law.small, alignment: .top).offset(x: Law.edge)
       }
@@ -180,24 +198,51 @@ private struct RowDrawn: View {
 }
 
 private struct KeysDrawn: View {
+  let name: String
   let keys: UsageKeys
+  let pressed: UsagePressed
 
   var body: some View {
     GeometryReader { room in
       let side = room.size.width / 4
       HStack(spacing: 0) {
-        Text(keys.more).stands(Law.keysStand).padding(.trailing, Law.rule).frame(width: side)
-          .frame(maxHeight: .infinity, alignment: .top)
+        pressed(
+          .steps(name, 1),
+          AnyView(
+            Text(keys.more).stands(Law.keysStand).padding(.trailing, Law.rule).frame(width: side)
+              .frame(maxHeight: .infinity, alignment: .top).contentShape(Rectangle())))
           .overlay(alignment: .trailing) { UsageColour.ruled.drawn.frame(width: Law.rule) }
         Text(keys.says).stands(Law.keysStand).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        Text(keys.less).stands(Law.keysStand).padding(.leading, Law.rule).frame(width: side)
-          .frame(maxHeight: .infinity, alignment: .top)
-          .overlay(alignment: .leading) { UsageColour.ruled.drawn.frame(width: Law.rule) }
+        less(side).overlay(alignment: .leading) { UsageColour.ruled.drawn.frame(width: Law.rule) }
       }
     }
     .foregroundColor(UsageColour.white.drawn).background(UsageColour.keys.drawn)
   }
+
+  private func less(_ side: CGFloat) -> AnyView {
+    let drawn = AnyView(
+      Text(keys.less).stands(Law.keysStand).padding(.leading, Law.rule).frame(width: side)
+        .frame(maxHeight: .infinity, alignment: .top).contentShape(Rectangle()))
+    return keys.less.isEmpty ? drawn : pressed(.steps(name, -1), drawn)
+  }
 }
+
+/// 「[Opus 5.6] Why something was not read, whole: as many rows as it needs, and smaller where that is not enough.」
+private struct WhyDrawn: View {
+  let why: String
+
+  /// 「[Opus 5.6] Four lines of sixty letters stand in a row of the least height.」
+  static func rows(_ why: String, of most: Int) -> Int { min(max(1, most), why.count / 240 + 1) }
+
+  var body: some View {
+    Text(why).font(Law.says).foregroundColor(UsageColour.white.drawn).lineLimit(nil).minimumScaleFactor(0.4)
+      .padding(.horizontal, Law.side + Law.edge)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).background(UsageColour.keys.drawn)
+  }
+}
+
+/// 「[Opus 5.6] How what is drawn is made to be tapped. What is measured in ci/usage-draw is drawn as it is.」
+typealias UsagePressed = (UsagePress, AnyView) -> AnyView
 
 // "i want to lock in everything except small, we wont do small now"
 // "this widget is truly just for QNTX's Usage tracking"
@@ -208,24 +253,60 @@ struct UsageDrawn: View {
   var keys: UsageKeys?
   /// 「[Opus 5.6] How many rows this size has under its name.」
   let room: Int
+  var failed: UsageFailure?
+  var pressed: UsagePressed = { $1 }
+
+  /// 「[Opus 5.6] The head, as a press names it.」
+  static let head = "Usage"
 
   private enum Line: Hashable {
     case row(UsageRow)
-    case keys(UsageKeys)
+    case keys(String, UsageKeys)
+    case why(String, Int)
+
+    var rows: Int {
+      if case .why(_, let rows) = self { return rows }
+      return 1
+    }
   }
 
-  // 「[Opus 5.6] The keys take a row of their own; the rows move up where the one tapped was the last.」
+  // 「[Opus 5.6] The keys take a row of their own, and so does why; the rows move up where the one tapped was the last.」
   private var lines: [Line] {
     var all: [Line] = []
     var from = 0
+    func takes(_ lines: [Line]) -> Int { lines.reduce(0) { $0 + $1.rows } }
+    if let failed, opened == Self.head || rows.isEmpty {
+      let why = rows.isEmpty ? failed.title + "\n" + failed.why : failed.why
+      all.append(.why(why, WhyDrawn.rows(why, of: room)))
+    }
     for row in rows {
       all.append(.row(row))
-      if let keys, opened == row.name {
-        all.append(.keys(keys))
-        from = max(0, all.count - room)
+      guard opened == row.name else { continue }
+      if let why = row.why { all.append(.why(why, WhyDrawn.rows(why, of: room - (keys == nil ? 1 : 2)))) }
+      if let keys { all.append(.keys(row.name, keys)) }
+      while takes(Array(all.dropFirst(from))) > room { from += 1 }
+    }
+    var shown: [Line] = []
+    for line in all.dropFirst(from) {
+      guard takes(shown) + line.rows <= room else { break }
+      shown.append(line)
+    }
+    return shown
+  }
+
+  // 「[Opus 5.6] That it was not read stands in the head, where there is room: every row below is as it was read last.」
+  private var one: some View {
+    HStack(alignment: .top, spacing: 0) {
+      Text("\u{aa5c}").foregroundColor(UsageColour.heading.drawn).stands(Law.oneStands)
+        .frame(width: Law.markWide, alignment: .leading)
+      Text(Self.head).foregroundColor(UsageColour.white.drawn).stands(Law.oneStands)
+      Spacer(minLength: Law.apart)
+      if let failed, !rows.isEmpty {
+        Text(failed.title).font(Law.says).foregroundColor(UsageColour.heading.drawn).minimumScaleFactor(0.5)
+          .stands(Law.oneStands)
       }
     }
-    return Array(all.dropFirst(from).prefix(room))
+    .padding(.horizontal, Law.side).frame(height: Law.one, alignment: .top)
   }
 
   var body: some View {
@@ -233,25 +314,29 @@ struct UsageDrawn: View {
       // 「[Opus 5.6] Whole points, so every row is as high as the others.」
       let high = ((space.size.height - Law.one) / CGFloat(room)).rounded(.down)
       VStack(spacing: 0) {
-        HStack(alignment: .top, spacing: 0) {
-          Text("\u{aa5c}").foregroundColor(UsageColour.heading.drawn).stands(Law.oneStands)
-            .frame(width: Law.markWide, alignment: .leading)
-          Text("Usage").foregroundColor(UsageColour.white.drawn).stands(Law.oneStands)
-          Spacer(minLength: 0)
+        if failed != nil {
+          pressed(.opens(Self.head), AnyView(one.contentShape(Rectangle())))
+        } else {
+          one
         }
-        .padding(.horizontal, Law.side).frame(height: Law.one, alignment: .top)
         ForEach(lines, id: \.self) { line in
           VStack(spacing: 0) {
             UsageColour.ruled.drawn.frame(height: Law.rule)
             Group {
               switch line {
-              case .row(let row): RowDrawn(row: row, opened: opened == row.name)
-              case .keys(let keys): KeysDrawn(keys: keys)
+              case .row(let row):
+                pressed(
+                  .opens(row.name),
+                  AnyView(
+                    RowDrawn(row: row, opened: opened == row.name).frame(maxWidth: .infinity, maxHeight: .infinity)
+                      .contentShape(Rectangle())))
+              case .keys(let name, let keys): KeysDrawn(name: name, keys: keys, pressed: pressed)
+              case .why(let why, _): WhyDrawn(why: why)
               }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
           }
-          .frame(height: high)
+          .frame(height: high * CGFloat(line.rows))
         }
         Spacer(minLength: 0)
       }

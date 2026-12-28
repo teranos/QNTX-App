@@ -1,0 +1,70 @@
+# The usage widget, in the iPhone Simulator. .github/workflows/usage-widget.yml
+# is emitted from this and is never edited by hand:
+#
+#   nix eval --json --file ci/usage-widget.nix | jq . > .github/workflows/usage-widget.yml
+#
+# "we just need to get it correct in test runs until the pixels line up"
+#
+# 「[Opus 5.6] drawn measures it against the drawings that were locked in (ci/usage-draw). tapped builds it as the app's」
+# 「[Opus 5.6] build does, puts it on the Home Screen and taps it there (ci/usage-widget). Nothing here reaches TestFlight.」
+let
+  tag = (builtins.fromTOML (builtins.readFile ../Cargo.toml)).dependencies.sheet.tag;
+  xcode = import "${builtins.fetchGit {
+    url = "https://github.com/teranos/ios-common";
+    ref = "refs/tags/${tag}";
+  }}/ci/xcode.nix";
+  paths = [ "Cargo.toml" "usage-widget/**" "ci/usage-draw/**" "ci/usage-widget/**" ];
+  seen = name: path: {
+    "if" = "always()";
+    uses = "actions/upload-artifact@v4";
+    "with" = { inherit name path; };
+  };
+in
+{
+  name = "Usage widget";
+
+  on = {
+    pull_request.paths = paths ++ [ "ci/usage-widget.nix" ".github/workflows/usage-widget.yml" ];
+    push = {
+      branches = [ "main" ];
+      inherit paths;
+    };
+    workflow_dispatch = null;
+  };
+
+  jobs = {
+    drawn = {
+      name = "It is drawn as it was locked in";
+      runs-on = xcode.image;
+      timeout-minutes = 30;
+      steps = [
+        { uses = "actions/checkout@v5"; }
+        xcode.step
+        xcode.boot
+        { run = ''ci/usage-draw/draw.sh "$UDID"''; }
+        (seen "usage-drawn" "ci/usage-draw/seen")
+      ];
+    };
+    tapped = {
+      name = "It reads a node on the Home Screen, and is tapped";
+      runs-on = xcode.image;
+      timeout-minutes = 45;
+      steps = [
+        { uses = "actions/checkout@v5"; }
+        xcode.step
+        {
+          uses = "actions/checkout@v5";
+          "with" = {
+            repository = "teranos/ios-common";
+            ref = tag;
+            path = "ios-common";
+          };
+        }
+        { run = "brew install xcodegen"; }
+        xcode.boot
+        { run = ''ISLAND="$PWD/ios-common/island" ci/usage-widget/run.sh "$UDID"''; }
+        (seen "usage-tapped" "ci/usage-widget/seen")
+      ];
+    };
+  };
+}

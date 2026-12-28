@@ -1,0 +1,85 @@
+import XCTest
+
+private struct NotThere: Error { let what: String }
+
+// 「[Opus 5.6] The widget on the Home Screen, tapped as a person does. Each step is a picture in the result bundle, which」
+// 「[Opus 5.6] run.sh lays out in seen/.」
+final class Home: XCTestCase {
+  private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+  private func seen(_ name: String) {
+    let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    picture.name = name
+    picture.lifetime = .keepAlways
+    add(picture)
+  }
+
+  private func finds(_ words: String, within wait: TimeInterval = 15) throws -> XCUIElement {
+    let there = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    guard there.waitForExistence(timeout: wait) else {
+      seen("no " + words)
+      print(home.debugDescription)
+      throw NotThere(what: words)
+    }
+    return there
+  }
+
+  /// 「[Opus 5.6] Has the node be down, ended (it ends the session) or up.」
+  private func node(is what: String) async throws {
+    guard let at = URL(string: "https://localhost:8443/be/" + what) else { throw NotThere(what: what) }
+    _ = try await URLSession.shared.data(from: at)
+  }
+
+  private func readsAgain() {
+    let app = XCUIApplication()
+    app.launchArguments = ["read again"]
+    app.launch()
+    XCUIDevice.shared.press(.home)
+  }
+
+  func testWhatFailedIsSaidWhereItHappened() async throws {
+    XCUIDevice.shared.press(.home)
+    _ = try finds("Sentry Spans", within: 60)
+    try await node(is: "down")
+    try finds("Azure").tap()
+    try finds("+$1").tap()
+    _ = try finds("it was asked to be")
+    seen("7 a press the node did not do")
+    try finds("Azure").tap()
+    readsAgain()
+    try finds("the run's node is down", within: 60).tap()
+    _ = try finds("it was asked to be")
+    seen("8 not read, and why")
+    try await node(is: "up")
+    try finds("the run's node is down").tap()
+    try finds("the run's node is down").tap()
+    _ = try finds("Sentry Spans")
+    seen("9 read again")
+    try await node(is: "ended")
+    readsAgain()
+    _ = try finds("open the app to log in", within: 60)
+    seen("10 logged out")
+    try await node(is: "up")
+  }
+
+  func testARowOpensAndItsMaxIsStepped() throws {
+    XCUIDevice.shared.press(.home)
+    _ = try finds("Sentry Spans", within: 60)
+    seen("1 read")
+    try finds("Azure").tap()
+    _ = try finds("max $1 a day")
+    seen("2 opened")
+    try finds("+$1").tap()
+    _ = try finds("max $2 a day")
+    seen("3 stepped")
+    try finds("Azure").tap()
+    Thread.sleep(forTimeInterval: 2)
+    seen("4 closed")
+    home.swipeLeft()
+    _ = try finds("Google")
+    seen("5 large")
+    try finds("Google").tap()
+    _ = try finds("billing account")
+    seen("6 not read")
+  }
+}
