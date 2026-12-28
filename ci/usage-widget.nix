@@ -5,6 +5,7 @@
 #
 # "we just need to get it correct in test runs until the pixels line up"
 #
+# 「[Opus 5.6] pressed takes a press through the widget's own code, answered or not, without a phone (ci/usage-presses).」
 # 「[Opus 5.6] drawn measures it against the drawings that were locked in (ci/usage-draw). tapped builds it as the app's」
 # 「[Opus 5.6] build does, puts it on the Home Screen and taps it there (ci/usage-widget). Nothing here reaches TestFlight.」
 let
@@ -13,7 +14,7 @@ let
     url = "https://github.com/teranos/ios-common";
     ref = "refs/tags/${tag}";
   }}/ci/xcode.nix";
-  paths = [ "Cargo.toml" "usage-widget/**" "ci/usage-draw/**" "ci/usage-widget/**" ];
+  paths = [ "Cargo.toml" "usage-widget/**" "ci/usage-draw/**" "ci/usage-presses/**" "ci/usage-widget/**" ];
   seen = name: path: {
     "if" = "always()";
     uses = "actions/upload-artifact@v4";
@@ -33,6 +34,16 @@ in
   };
 
   jobs = {
+    pressed = {
+      name = "A press on a max is one step, and says what became of it";
+      runs-on = xcode.image;
+      timeout-minutes = 10;
+      steps = [
+        { uses = "actions/checkout@v5"; }
+        xcode.step
+        { run = "ci/usage-presses/run.sh"; }
+      ];
+    };
     drawn = {
       name = "It is drawn as it was locked in";
       runs-on = xcode.image;

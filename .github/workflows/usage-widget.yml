@@ -29,6 +29,23 @@
       ],
       "timeout-minutes": 30
     },
+    "pressed": {
+      "name": "A press on a max is one step, and says what became of it",
+      "runs-on": "xcode-27",
+      "steps": [
+        {
+          "uses": "actions/checkout@v5"
+        },
+        {
+          "name": "Xcode 27.2",
+          "run": "sudo xcode-select -s /Applications/Xcode_27.2.app\nxcodebuild -version\nxcrun --sdk iphoneos --show-sdk-version\n"
+        },
+        {
+          "run": "ci/usage-presses/run.sh"
+        }
+      ],
+      "timeout-minutes": 10
+    },
     "tapped": {
       "name": "It reads a node on the Home Screen, and is tapped",
       "runs-on": "xcode-27",
@@ -77,6 +94,7 @@
         "Cargo.toml",
         "usage-widget/**",
         "ci/usage-draw/**",
+        "ci/usage-presses/**",
         "ci/usage-widget/**",
         "ci/usage-widget.nix",
         ".github/workflows/usage-widget.yml"
@@ -90,6 +108,7 @@
         "Cargo.toml",
         "usage-widget/**",
         "ci/usage-draw/**",
+        "ci/usage-presses/**",
         "ci/usage-widget/**"
       ]
     },

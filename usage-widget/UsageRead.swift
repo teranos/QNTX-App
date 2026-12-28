@@ -38,8 +38,14 @@ struct UsageRead: Codable, Hashable {
   var said: UsageSaid?
   var at: Date?
   var failed: UsageFailure?
-  /// 「[Opus 5.6] The row whose max was not changed: why stands under it, where it was pressed.」
-  var pressed: String?
+  /// 「[Opus 5.6] What became of a press that was not simply done. It stands under its row, where it was pressed, whatever」
+  /// 「[Opus 5.6] the head says of the reads after it.」
+  struct Press: Codable, Hashable {
+    var row: String
+    var became: UsageFailure
+    var at: Date
+  }
+  var press: Press?
   /// 「[Opus 5.6] The app keeps no session: the widget is not drawn anew until the app has it drawn.」
   var loggedOut = false
 
@@ -49,7 +55,7 @@ struct UsageRead: Codable, Hashable {
   var rows: [UsageRow] {
     (said?.rows ?? []).map { row in
       var drawn = row.drawn
-      if let failed, pressed == row.name { drawn.why = failed.title + "\n" + failed.why }
+      if let press, press.row == row.name { drawn.why = press.became.title + "\n" + press.became.why }
       return drawn
     }
   }
@@ -60,7 +66,7 @@ struct UsageRead: Codable, Hashable {
 
   /// 「[Opus 5.6] What the head says at a time: what failed, or that nothing was read for long.」
   func failure(at now: Date) -> UsageFailure? {
-    if let failed, pressed == nil { return failed }
+    if let failed { return failed }
     guard let at, now.timeIntervalSince(at) >= UsageRead.old else { return nil }
     let since = DateFormatter()
     since.locale = Locale(identifier: "en_GB")
@@ -123,46 +129,61 @@ enum Usage {
   private static func sends(_ row: String, by step: Int, seen: String) async {
     let unanswered = unansweredAs + row
     if held.bool(forKey: unanswered) {
-      let stands = await read(of: row) { try await WidgetAsks.node(asked) }
-      if let failed = stands.failed { return says(failed, "this press was not sent", under: row, of: stands) }
+      let stands = await read { try await WidgetAsks.node(asked) }
+      if let failed = stands.failed { return says(failed, "this press was not sent", under: row) }
       held.set(false, forKey: unanswered)
       guard stands.keys(of: row)?.says == seen else {
         let failed = Island.failed(
           "this press was not sent", "the max was changed before it", region: "usage", severity: .warn)
-        return says(UsageFailure(title: failed.title, why: failed.why), "it stands here as it is now", under: row, of: stands)
+        return says(UsageFailure(title: failed.title, why: failed.why), "it stands here as it is now", under: row)
       }
     }
     held.set(true, forKey: unanswered)
-    let pressed = await read(of: row) {
+    let pressed = await read {
       try await WidgetAsks.node(asked, sending: try JSONSerialization.data(withJSONObject: ["row": row, "by": step]))
     }
-    guard let failed = pressed.failed, !pressed.loggedOut else { return held.set(false, forKey: unanswered) }
-    let stands = await read(of: row) { try await WidgetAsks.node(asked) }
+    guard let failed = pressed.failed else {
+      held.set(false, forKey: unanswered)
+      return tells(nil)
+    }
+    if pressed.loggedOut {
+      held.set(false, forKey: unanswered)
+      return says(failed, "this press was not done", under: row)
+    }
+    let stands = await read { try await WidgetAsks.node(asked) }
     guard let since = stands.failed else {
       held.set(false, forKey: unanswered)
-      return says(failed, "the max here was read after it", under: row, of: stands)
+      return says(failed, "the max here was read after it", under: row)
     }
     // 「[Opus 5.6] Logged out since, that is what there is to do something about.」
-    says(stands.loggedOut ? since : failed, "the max may have changed: it was not read after the press", under: row, of: stands)
+    says(stands.loggedOut ? since : failed, "the max may have changed: it was not read after the press", under: row)
   }
 
   /// 「[Opus 5.6] What became of a press stands under its row, with what failed whole above it.」
-  private static func says(_ failed: UsageFailure, _ became: String, under row: String, of stands: UsageRead) {
-    var read = stands
-    read.failed = UsageFailure(title: failed.title, why: failed.why + "\n" + became)
-    read.pressed = row
+  private static func says(_ failed: UsageFailure, _ became: String, under row: String) {
+    tells(UsageRead.Press(row: row, became: UsageFailure(title: failed.title, why: failed.why + "\n" + became), at: Date()))
+  }
+
+  private static func tells(_ press: UsageRead.Press?) {
+    var read = kept()
+    read.press = press
     keeps(read)
   }
 
-  private static func read(of pressed: String? = nil, _ asks: () async throws -> Data) async -> UsageRead {
-    var read = kept()
+  /// 「[Opus 5.6] How long what became of a press stands once the max was read: the system draws again by itself, and that is」
+  /// 「[Opus 5.6] no reason for it to go before it was seen. Where the max is not read, it stays.」
+  private static let seenWithin: TimeInterval = 60
+
+  private static func read(_ asks: () async throws -> Data) async -> UsageRead {
+    var read: UsageRead
     do {
       let said = try JSONDecoder().decode(UsageSaid.self, from: try await asks())
-      read = UsageRead(said: said, at: Date())
+      let press = kept().press.flatMap { Date().timeIntervalSince($0.at) < seenWithin ? $0 : nil }
+      read = UsageRead(said: said, at: Date(), press: press)
     } catch {
+      read = kept()
       read.loggedOut = error is WidgetAsks.NoSession
       read.failed = failure(error, before: read.failed)
-      read.pressed = pressed
     }
     keeps(read)
     return read
