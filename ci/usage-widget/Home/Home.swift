@@ -30,15 +30,25 @@ final class Home: XCTestCase {
     _ = try await URLSession.shared.data(from: at)
   }
 
+  /// 「[Opus 5.6] The first page: out of an app, iOS goes to the page its icon is on, and from there to the first.」
+  private func firstPage() {
+    XCUIDevice.shared.press(.home)
+    Thread.sleep(forTimeInterval: 2)
+    XCUIDevice.shared.press(.home)
+    Thread.sleep(forTimeInterval: 1)
+  }
+
   private func readsAgain() {
     let app = XCUIApplication()
     app.launchArguments = ["read again"]
     app.launch()
-    XCUIDevice.shared.press(.home)
+    firstPage()
   }
 
+  /// 「[Opus 5.6] An app is launched on the main thread alone.」
+  @MainActor
   func testWhatFailedIsSaidWhereItHappened() async throws {
-    XCUIDevice.shared.press(.home)
+    firstPage()
     _ = try finds("Sentry Spans", within: 60)
     try await node(is: "down")
     try finds("Azure").tap()
@@ -63,7 +73,7 @@ final class Home: XCTestCase {
   }
 
   func testARowOpensAndItsMaxIsStepped() throws {
-    XCUIDevice.shared.press(.home)
+    firstPage()
     _ = try finds("Sentry Spans", within: 60)
     seen("1 read")
     try finds("Azure").tap()
