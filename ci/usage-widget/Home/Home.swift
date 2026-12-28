@@ -70,6 +70,8 @@ final class Home: XCTestCase {
       seen("no read again")
       throw NotThere(what: "read again")
     }
+    // 「[Opus 5.6] What was drawn less than five seconds ago the widget does not ask the node for again (UsageRead.swift, now).」
+    Thread.sleep(forTimeInterval: 6)
     again.tap()
     firstPage()
   }
@@ -123,6 +125,10 @@ final class Home: XCTestCase {
     try steps("+$1")
     _ = try finds("the max may have changed", within: 30)
     seen("13 not read after it either")
+    try readsAgain()
+    _ = try finds("the node did not answer", within: 30)
+    _ = try finds("the max may have changed", within: 30)
+    seen("13 not read again, and still said")
     try await node(is: "up")
     try steps("+$1")
     _ = try finds("this press was not sent", within: 30)
