@@ -13,6 +13,8 @@ phone=$1
 mkdir -p .cache
 rm -rf seen .cache/run.xcresult
 mkdir seen
+# 「[Opus 5.6] so_far <what>: said with how many seconds into the run it is.」
+so_far() { echo "$SECONDS s: $1"; }
 
 # 「[Opus 5.6] A shell in Intel mode has all of it built that way, and slower.」
 native=()
@@ -80,6 +82,7 @@ stands() {
 }
 
 builds
+so_far "built, $products"
 
 [ -f .cache/node.pem ] || openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost \
   -addext "subjectAltName=DNS:localhost" -addext "extendedKeyUsage=serverAuth" -keyout .cache/node.key -out .cache/node.pem 2> .cache/openssl.log
@@ -89,16 +92,26 @@ trap 'kill $node' EXIT
 xcrun simctl bootstatus "$phone" -b > /dev/null
 xcrun simctl keychain "$phone" add-root-cert .cache/node.pem
 xcrun simctl install "$phone" "$products/Debug-iphonesimulator/UsageWidgetRun.app"
+so_far "installed"
 [ "${2:-}" = again ] || stands
+so_far "the widget is on the Home Screen"
 
-# 「[Opus 5.6] waits_for <words>: until the node was asked for them, two minutes at most.」
+# 「[Opus 5.6] waits_for <words>: until the node was asked for them, five minutes at most. On GitHub's Mac nothing was asked in」
+# 「[Opus 5.6] two (run 52338559194), and nothing said why: what the phone showed and what the app logged is kept now.」
 waits_for() {
-  for _ in $(seq 120); do
-    ! grep -qF -- "$1" .cache/asked.log || return 0
+  for _ in $(seq 300); do
+    if grep -qF -- "$1" .cache/asked.log; then
+      so_far "the node was asked $1"
+      return 0
+    fi
     sleep 1
   done
-  echo "the node was not asked in two minutes: $1"
+  so_far "the node was not asked in five minutes: $1"
   cat .cache/asked.log
+  xcrun simctl io "$phone" screenshot seen/not-asked.png > /dev/null 2>&1 || echo "no picture was taken"
+  xcrun simctl spawn "$phone" log show --last 6m --style compact --predicate 'process == "UsageWidgetRun"' > seen/not-asked.txt 2>&1 ||
+    echo "what the app logged was not read"
+  tail -20 seen/not-asked.txt
   return 1
 }
 # 「[Opus 5.6] Its page is logged in once it stands. Opened again after that, the app keeps the page's session where the」
@@ -121,6 +134,6 @@ if [ "$passed" != 0 ]; then
   grep -F "error:" .cache/test.log || true
   tail -60 .cache/test.log
 fi
-echo "the run ended with $passed; the node was asked:"
+so_far "the run ended with $passed; the node was asked:"
 cat .cache/asked.log
 exit "$passed"
