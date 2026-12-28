@@ -91,13 +91,13 @@ What the island is is ios-common's
 whose island it is, QNTX's, is the `island` of `apple.json`. What it asks of a
 QNTX node is tested here (`ci/island-tests`).
 
-## The usage widget
+## 「[Opus 5.6] The usage widget」
 
-> this widget is truly just for QNTX's Usage tracking
+> 「[Opus 5.6] this widget is truly just for QNTX's Usage tracking」
 
 「[Opus 5.6] `usage-widget/`, on the Home Screen in Medium and Large. The node says every row, `GET /api/usage/widget`,」
 「[Opus 5.6] and steps a max at a press; the widget draws. How an app brings a widget of its own is ios-common's」
-[island/README.md](https://github.com/teranos/ios-common/blob/main/island/README.md).
+「[Opus 5.6] [island/README.md](https://github.com/teranos/ios-common/blob/main/island/README.md).」
 「[Opus 5.6] Its look is held to pictures by `ci/usage-draw`, and it is tapped on a Home Screen by `ci/usage-widget`.」
 
 ## What the pipeline proves
