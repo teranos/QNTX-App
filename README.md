@@ -91,7 +91,7 @@ What the island is is ios-common's
 whose island it is, QNTX's, is the `island` of `apple.json`. What it asks of a
 QNTX node is tested here (`ci/island-tests`).
 
-## The usage widget
+## 「[Opus 5.6] The usage widget」
 
 "this widget is truly just for QNTX's Usage tracking"
 
