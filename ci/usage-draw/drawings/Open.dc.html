@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Usage widget, Medium, Azure tapped</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#7dba8a}a:hover{color:#a6d3af}
+</style>
+</helmet>
+<div style="width: 364px; height: 170px; box-sizing: border-box; overflow: hidden; border-radius: 22px; background: #1a1b1a; color: #ffffff; font: 12px/15px ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace">
+<div style="display: flex; align-items: center; height: 32px; padding: 0 16px; box-sizing: border-box">
+<div aria-hidden="true" style="width: 18px; color: #e0b580">꩜</div>
+<div>Usage</div>
+</div>
+<div style="display: flex; flex-direction: column; justify-content: center; gap: 2px; height: 46px; padding: 0 16px; border-top: 0.5px solid #5b5c5b; box-sizing: border-box">
+<div style="position: relative; width: 332px; height: 16px; border-radius: 3px; overflow: hidden">
+<div style="position: absolute; left: 0; top: 0; display: flex">
+<div style="width: 266px; height: 16px; background: #d3877d"></div>
+<div style="width: 66px; height: 16px; background: #e0b580"></div>
+</div>
+<div style="position: relative; display: flex; align-items: center; height: 16px; padding: 0 5px">
+<div style="width: 256px; display: flex; justify-content: space-between">
+<div style="color: #211e1e; font-weight: 700">Sentry Errors</div>
+<div style="color: #211e1e">1200</div>
+</div>
+<div style="margin-left: auto; color: #211e1e">1500</div>
+</div>
+</div>
+</div>
+<a href="Main.dc.html" style="display: flex; flex-direction: column; justify-content: center; gap: 2px; height: 46px; padding: 0 16px; border-top: 0.5px solid #5b5c5b; box-sizing: border-box; color: #ffffff; text-decoration: none">
+<div style="position: relative; width: 332px; height: 16px; border-radius: 3px; overflow: hidden">
+<div style="position: absolute; left: 0; top: 0; display: flex">
+<div style="width: 332px; height: 16px; background: #7dba8a"></div>
+</div>
+<div style="position: relative; display: flex; align-items: center; height: 16px; padding: 0 5px">
+<div style="display: flex; gap: 8px">
+<div style="color: #211e1e; font-weight: 700">Azure</div>
+<div style="color: #211e1e">$0</div>
+</div>
+<div style="margin-left: auto; color: #211e1e">$2</div>
+</div>
+</div>
+<div style="padding-left: 5px; font-size: 9px; line-height: 11px; color: #a9abaa">$1.50 today from credit, $80.00 left</div>
+</a>
+<div style="display: grid; grid-template-columns: 1fr 2fr 1fr; height: 46px; border-top: 0.5px solid #5b5c5b; box-sizing: border-box; background: #262826">
+<button style="padding: 0; border: 0; border-right: 0.5px solid #5b5c5b; background: none; color: inherit; font: inherit">+$1</button>
+<div style="display: grid; place-items: center">max $2 a day</div>
+<button style="padding: 0; border: 0; border-left: 0.5px solid #5b5c5b; background: none; color: inherit; font: inherit">−$1</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":364,"height":170}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
