@@ -1,7 +1,7 @@
-# The usage widget, in the iPhone Simulator. .github/workflows/usage-widget.yml
-# is emitted from this and is never edited by hand:
+# 「[Opus 5.6] The usage widget, in the iPhone Simulator. .github/workflows/usage-widget.yml」
+# 「[Opus 5.6] is emitted from this and is never edited by hand:」
 #
-#   nix eval --json --file ci/usage-widget.nix | jq . > .github/workflows/usage-widget.yml
+#   「[Opus 5.6] nix eval --json --file ci/usage-widget.nix | jq . > .github/workflows/usage-widget.yml」
 #
 # "we just need to get it correct in test runs until the pixels line up"
 #
