@@ -22,6 +22,23 @@ if [ "$(sysctl -n hw.optional.arm64 2> /dev/null || echo 0)" = 1 ]; then
   arch=arm64
 fi
 
+taps_written_here() {
+cat > "$products/run.xctestrun" <<X
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>Home</key><dict>
+<key>TestBundlePath</key><string>__TESTHOST__/PlugIns/Home.xctest</string>
+<key>TestHostPath</key><string>__TESTROOT__/Debug-iphonesimulator/Home-Runner.app</string>
+<key>TestHostBundleIdentifier</key><string>nl.abcd.usagewidget.Home.xctrunner</string>
+<key>UITargetAppPath</key><string>__TESTROOT__/Debug-iphonesimulator/UsageWidgetRun.app</string>
+<key>IsUITestBundle</key><true/>
+<key>IsXCTRunnerHostedTestBundle</key><true/>
+<key>ProductModuleName</key><string>Home</string>
+<key>TestingEnvironmentVariables</key><dict/>
+</dict></dict></plist>
+X
+}
+
 builds() {
   # 「[Opus 5.6] An Xcode older than 27 does not know whether a Dynamic Island is limited in width. Nothing of this widget asks.」
   rsync -a --delete "${ISLAND:?names the island/ of ios-common}/" .cache/island/
@@ -30,12 +47,28 @@ builds() {
   fi
   export ISLAND="$PWD/.cache/island"
 
-  # 「[Opus 5.6] Built by target: a scheme asks for the iOS of this Xcode, and an older simulated iPhone runs it too.」
   xcodegen generate --quiet
-  ${native[@]+"${native[@]}"} xcodebuild build -project UsageWidgetRun.xcodeproj -target UsageWidgetRun -target Home -sdk iphonesimulator \
-    -configuration Debug ARCHS="$arch" COMPILER_INDEX_STORE_ENABLE=NO \
-    SYMROOT="$PWD/.cache/products" OBJROOT="$PWD/.cache/objects" -clonedSourcePackagesDirPath .cache/built/SourcePackages \
-    > .cache/build.log 2>&1 || { grep -F "error:" .cache/build.log | sort -u; exit 1; }
+  # 「[Opus 5.6] An iPhone under the iOS of this Xcode is one its scheme knows, and Xcode says itself how the taps are run on it.」
+  local knows build=() at=(-clonedSourcePackagesDirPath .cache/built/SourcePackages COMPILER_INDEX_STORE_ENABLE=NO)
+  knows=$(${native[@]+"${native[@]}"} xcodebuild -showdestinations -project UsageWidgetRun.xcodeproj -scheme UsageWidgetRun \
+    -clonedSourcePackagesDirPath .cache/built/SourcePackages 2> /dev/null || true)
+  case "$knows" in
+    *"id:$phone"*)
+      products=.cache/by-scheme/Build/Products
+      build=(build-for-testing -scheme UsageWidgetRun -destination "id=$phone" -derivedDataPath .cache/by-scheme ENABLE_DEBUG_DYLIB=NO)
+      ;;
+    # 「[Opus 5.6] An older one it does not know: built by target, and how the taps are run is written here.」
+    *)
+      products=.cache/products
+      build=(build -target UsageWidgetRun -target Home -sdk iphonesimulator -configuration Debug ARCHS="$arch"
+        SYMROOT="$PWD/.cache/products" OBJROOT="$PWD/.cache/objects")
+      ;;
+  esac
+  rm -f "$products"/*.xctestrun
+  ${native[@]+"${native[@]}"} xcodebuild "${build[@]}" "${at[@]}" -project UsageWidgetRun.xcodeproj \
+    > .cache/build.log 2>&1 || { grep -F "error:" .cache/build.log | sort -u; tail -20 .cache/build.log; exit 1; }
+  [ "$products" = .cache/products ] || return 0
+  taps_written_here
 }
 
 stands() {
@@ -47,20 +80,6 @@ stands() {
 }
 
 builds
-cat > .cache/run.xctestrun <<X
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>Home</key><dict>
-<key>TestBundlePath</key><string>__TESTHOST__/PlugIns/Home.xctest</string>
-<key>TestHostPath</key><string>__TESTROOT__/products/Debug-iphonesimulator/Home-Runner.app</string>
-<key>TestHostBundleIdentifier</key><string>nl.abcd.usagewidget.Home.xctrunner</string>
-<key>UITargetAppPath</key><string>__TESTROOT__/products/Debug-iphonesimulator/UsageWidgetRun.app</string>
-<key>IsUITestBundle</key><true/>
-<key>IsXCTRunnerHostedTestBundle</key><true/>
-<key>ProductModuleName</key><string>Home</string>
-<key>TestingEnvironmentVariables</key><dict/>
-</dict></dict></plist>
-X
 
 [ -f .cache/node.pem ] || openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost \
   -addext "subjectAltName=DNS:localhost" -addext "extendedKeyUsage=serverAuth" -keyout .cache/node.key -out .cache/node.pem 2> .cache/openssl.log
@@ -69,7 +88,7 @@ python3 node.py .cache/node.pem .cache/node.key .cache/asked.log & node=$!
 trap 'kill $node' EXIT
 xcrun simctl bootstatus "$phone" -b > /dev/null
 xcrun simctl keychain "$phone" add-root-cert .cache/node.pem
-xcrun simctl install "$phone" .cache/products/Debug-iphonesimulator/UsageWidgetRun.app
+xcrun simctl install "$phone" "$products/Debug-iphonesimulator/UsageWidgetRun.app"
 [ "${2:-}" = again ] || stands
 
 # 「[Opus 5.6] waits_for <words>: until the node was asked for them, two minutes at most.」
@@ -92,10 +111,16 @@ xcrun simctl launch "$phone" nl.abcd.usagewidget.run > /dev/null
 waits_for "GET /api/usage/widget"
 
 passed=0
-${native[@]+"${native[@]}"} xcodebuild test-without-building -xctestrun .cache/run.xctestrun -destination "id=$phone" \
+${native[@]+"${native[@]}"} xcodebuild test-without-building -xctestrun "$(echo "$products"/*.xctestrun)" -destination "id=$phone" \
   -resultBundlePath .cache/run.xcresult > .cache/test.log 2>&1 || passed=$?
 [ ! -d .cache/run.xcresult ] || xcrun xcresulttool export attachments --path .cache/run.xcresult --output-path seen
-grep -F "error:" .cache/test.log || true
+# 「[Opus 5.6] Why it ended as it did is said here, and is kept whole beside the pictures.」
+cp .cache/test.log seen/taps.txt
+xcrun simctl io "$phone" screenshot seen/at-the-end.png > /dev/null 2>&1 || echo "no picture was taken at the end"
+if [ "$passed" != 0 ]; then
+  grep -F "error:" .cache/test.log || true
+  tail -60 .cache/test.log
+fi
 echo "the run ended with $passed; the node was asked:"
 cat .cache/asked.log
 exit "$passed"

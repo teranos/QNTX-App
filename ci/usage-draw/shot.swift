@@ -8,8 +8,7 @@ let wide = Double(said[3])!, high = Double(said[4])!
 
 final class Shot: NSObject, WKNavigationDelegate {
   func webView(_ web: WKWebView, didFinish navigation: WKNavigation!) {
-    let backing = web.window?.backingScaleFactor ?? 1
-    let grown = 3 / backing
+    let grown = 3 / fine
     web.setFrameSize(NSSize(width: wide * grown, height: high * grown))
     web.evaluateJavaScript(
       "document.body.style.transformOrigin='0 0';document.body.style.transform='scale(\(grown))';document.body.style.width='\(wide)px'"
@@ -25,7 +24,7 @@ final class Shot: NSObject, WKNavigationDelegate {
           }
           let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])!
           try! png.write(to: out)
-          print("\(out.lastPathComponent) \(cg.width)x\(cg.height), backing \(backing)")
+          print("\(out.lastPathComponent) \(cg.width)x\(cg.height)")
           exit(0)
         }
       }
@@ -36,9 +35,13 @@ final class Shot: NSObject, WKNavigationDelegate {
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
 let shot = Shot()
+// 「[Opus 5.6] Drawn at two pixels to a point whatever the screen has: at the one of GitHub's Mac, WebKit rounds half a point up,」
+// 「[Opus 5.6] and the drawing measured against is not the one locked in.」
+let fine = 2.0
 let web = WKWebView(frame: NSRect(x: 0, y: 0, width: wide * 3, height: high * 3))
 let window = NSWindow(contentRect: web.frame, styleMask: .borderless, backing: .buffered, defer: false)
 window.contentView = web
+web.setValue(fine, forKey: "overrideDeviceScaleFactor")
 web.navigationDelegate = shot
 web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
 DispatchQueue.main.asyncAfter(deadline: .now() + 30) { print("nothing drawn in 30 seconds"); exit(1) }
