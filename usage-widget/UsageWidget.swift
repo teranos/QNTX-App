@@ -71,7 +71,9 @@ private struct UsageShown: View {
       pressed: { press, drawn in
         switch press {
         case .opens(let row): return AnyView(Button(intent: OpensRow(row, in: size)) { drawn }.buttonStyle(.plain))
-        case .steps(let row, let by): return AnyView(Button(intent: StepsMax(row, by: by)) { drawn }.buttonStyle(.plain))
+        case .steps(let row, let by):
+          let seen = entry.read.keys(of: row)?.says ?? ""
+          return AnyView(Button(intent: StepsMax(row, by: by, seen: seen)) { drawn }.buttonStyle(.plain))
         }
       }
     )
@@ -104,15 +106,18 @@ struct StepsMax: AppIntent {
 
   @Parameter(title: "Row") var row: String
   @Parameter(title: "By") var by: Int
+  /// 「[Opus 5.6] The max as it stood there when it was pressed.」
+  @Parameter(title: "Seen") var seen: String
 
   init() {}
-  init(_ row: String, by step: Int) {
+  init(_ row: String, by step: Int, seen: String) {
     self.row = row
     by = step
+    self.seen = seen
   }
 
   func perform() async throws -> some IntentResult {
-    await Usage.steps(row, by: by)
+    await Usage.steps(row, by: by, seen: seen)
     return .result()
   }
 }
