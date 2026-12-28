@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """「[Opus 5.6] A node for the widget to ask in run.sh: its rows as teranos/QNTX server/usage/widget.go answers them,」
 「[Opus 5.6] with amounts that are made up. What it is asked it writes to a log, a line each. Asked for /be/down it answers」
-「[Opus 5.6] the widget 503 from then on, for /be/ended 401, and for /be/up its rows again.」
+「[Opus 5.6] the widget 503 from then on, for /be/ended 401, and for /be/up its rows again. For /be/lost it does what is」
+「[Opus 5.6] pressed and hangs up without a word.」
 
     node.py <certificate> <key> <log>
 """
@@ -67,6 +68,11 @@ class Node(BaseHTTPRequestHandler):
         if self.command == "POST":
             step = json.loads(sent)
             most[step["row"]] = max(1, most[step["row"]] + step["by"])
+            if stands["as"] == "lost":
+                with open(LOG, "a") as log:
+                    log.write("LOST %s %s\n" % (step["row"], step["by"]))
+                self.close_connection = True
+                return None
         return self.answers(200, rows())
 
     do_GET = do_POST = asked
@@ -75,8 +81,25 @@ class Node(BaseHTTPRequestHandler):
         pass
 
 
-server = ThreadingHTTPServer(("localhost", 8443), Node)
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 context.load_cert_chain(CERTIFICATE, KEY)
-server.socket = context.wrap_socket(server.socket, server_side=True)
-server.serve_forever()
+
+
+class Serves(ThreadingHTTPServer):
+    """「[Opus 5.6] TLS is agreed on in each connection's own thread. Agreed on where they are taken in, one connection that」
+    「[Opus 5.6] said nothing kept every other waiting (run 52346657296: a request timed out after a minute, unanswered).」
+    """
+
+    def finish_request(self, request, client_address):
+        request.settimeout(30)
+        try:
+            agreed = context.wrap_socket(request, server_side=True)
+        except OSError as failed:
+            with open(LOG, "a") as log:
+                log.write("NO TLS %s\n" % failed)
+            return
+        with agreed:
+            super().finish_request(agreed, client_address)
+
+
+Serves(("localhost", 8443), Node).serve_forever()

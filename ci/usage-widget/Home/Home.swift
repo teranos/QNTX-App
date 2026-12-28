@@ -24,7 +24,7 @@ final class Home: XCTestCase {
     return there
   }
 
-  /// 「[Opus 5.6] Has the node be down, ended (it ends the session) or up.」
+  /// 「[Opus 5.6] Has the node be down, ended (it ends the session), lost (it does a press and says nothing) or up.」
   private func node(is what: String) async throws {
     guard let at = URL(string: "https://localhost:8443/be/" + what) else { throw NotThere(what: what) }
     _ = try await URLSession.shared.data(from: at)
@@ -82,6 +82,27 @@ final class Home: XCTestCase {
     _ = try finds("open the app to log in", within: 60)
     seen("10 logged out")
     try await node(is: "up")
+  }
+
+  /// 「[Opus 5.6] A press that was done, and whose answer was lost, is not done twice.」
+  @MainActor
+  func testLostAnswerIsNoSecondStep() async throws {
+    try await node(is: "up")
+    readsAgain()
+    _ = try finds("Sentry Spans", within: 60)
+    try finds("Azure").tap()
+    let shown = try finds("a day").label
+    guard let was = shown.split(separator: "$").last.flatMap({ Int($0.prefix { $0.isNumber }) }) else { throw NotThere(what: shown) }
+    try await node(is: "lost")
+    try finds("+$1").tap()
+    _ = try finds("the max here was read after it", within: 30)
+    _ = try finds("max $\(was + 1) a day")
+    seen("11 a press that was not answered")
+    try await node(is: "up")
+    try finds("+$1").tap()
+    _ = try finds("max $\(was + 2) a day")
+    seen("12 the next press")
+    try finds("Azure").tap()
   }
 
   func testARowOpensAndItsMaxIsStepped() throws {

@@ -70,9 +70,27 @@ struct UsageRead: Codable, Hashable {
   }
 }
 
+/// 「[Opus 5.6] Does one thing after the other, in the order they came: two quick presses are two steps.」
+private actor OneByOne {
+  private var last: Task<Void, Never>?
+
+  func does(_ what: @escaping @Sendable () async -> Void) async {
+    let before = last
+    let now = Task {
+      await before?.value
+      await what()
+    }
+    last = now
+    await now.value
+  }
+}
+
 enum Usage {
   static let path = "/api/usage/widget"
   private static let keptAs = "usage.read", openedAs = "usage.opened.", drawnAs = "usage.drawn"
+  /// 「[Opus 5.6] A press was sent, and nothing the node said since tells whether it was done.」
+  private static let unansweredAs = "usage.unanswered"
+  private static let presses = OneByOne()
   private static var held: UserDefaults { .standard }
 
   /// 「[Opus 5.6] The node names a time in the phone's own zone.」
@@ -94,10 +112,31 @@ enum Usage {
   static func again() async -> UsageRead { await read { try await WidgetAsks.node(asked) } }
 
   /// 「[Opus 5.6] A dollar more or less of a row's max. The node answers the rows as they are then.」
-  static func steps(_ row: String, by step: Int) async {
-    _ = await read(of: row) {
+  static func steps(_ row: String, by step: Int) async { await presses.does { await sends(row, by: step) } }
+
+  // 「[Opus 5.6] A press can be done and its answer be lost: sent again it would be a second dollar. So the max is read after a」
+  // 「[Opus 5.6] press that failed, and where that failed too, before the next one is sent. That one is sent only where the max」
+  // 「[Opus 5.6] still is what the person saw as they pressed. Kept before it is sent: the system may end this at any time.」
+  private static func sends(_ row: String, by step: Int) async {
+    if held.bool(forKey: unansweredAs) {
+      let shown = kept().keys(of: row)
+      let stands = await read(of: row) { try await WidgetAsks.node(asked) }
+      guard stands.failed == nil else { return }
+      held.set(false, forKey: unansweredAs)
+      guard stands.keys(of: row) == shown else { return }
+    }
+    held.set(true, forKey: unansweredAs)
+    let pressed = await read(of: row) {
       try await WidgetAsks.node(asked, sending: try JSONSerialization.data(withJSONObject: ["row": row, "by": step]))
     }
+    guard let failed = pressed.failed, !pressed.loggedOut else { return held.set(false, forKey: unansweredAs) }
+    var stands = await read(of: row) { try await WidgetAsks.node(asked) }
+    let known = stands.failed == nil
+    if known { held.set(false, forKey: unansweredAs) }
+    stands.failed = UsageFailure(
+      title: failed.title, why: failed.why + "\n" + (known ? "the max here was read after it" : "the max may have changed: it was not read after it"))
+    stands.pressed = row
+    keeps(stands)
   }
 
   private static func read(of pressed: String? = nil, _ asks: () async throws -> Data) async -> UsageRead {
@@ -110,13 +149,17 @@ enum Usage {
       read.failed = failure(error, before: read.failed)
       read.pressed = pressed
     }
+    keeps(read)
+    return read
+  }
+
+  private static func keeps(_ read: UsageRead) {
     do {
       held.set(try JSONEncoder().encode(read), forKey: keptAs)
     } catch {
       Island.failed("the usage read was not kept", from: error, region: "usage", severity: .warn)
     }
     held.set(Date().timeIntervalSince1970, forKey: drawnAs)
-    return read
   }
 
   /// 「[Opus 5.6] What is shown of a failure. One that lasts, for the same reason, is the Error that was sent already.」
@@ -124,7 +167,7 @@ enum Usage {
     let title: String
     switch error {
     case is WidgetAsks.NoSession: title = "open the app to log in"
-    case is URLError: title = "the node was not reached"
+    case is URLError: title = "the node did not answer"
     default: title = "what the node says of usage does not read"
     }
     if let before, before == UsageFailure(title: title, why: error.localizedDescription) { return before }
