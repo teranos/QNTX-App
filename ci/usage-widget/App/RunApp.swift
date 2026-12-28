@@ -6,12 +6,14 @@ import WidgetKit
 // 「[Opus 5.6] (teranos/ios-common island/app): it keeps the page's session where the widget reads it.」
 @main
 struct RunApp: App {
-  // 「[Opus 5.6] The system has a widget read again when it wants to. Launched to, this has it read now.」
-  init() {
-    if CommandLine.arguments.contains("read again") { WidgetCenter.shared.reloadAllTimelines() }
+  // 「[Opus 5.6] The system has a widget read again when it wants to. Tapped, this has it read now.」
+  var body: some Scene {
+    WindowGroup {
+      Page().ignoresSafeArea().overlay {
+        Button("read again") { WidgetCenter.shared.reloadAllTimelines() }.buttonStyle(.borderedProminent)
+      }
+    }
   }
-
-  var body: some Scene { WindowGroup { Page().ignoresSafeArea() } }
 }
 
 private struct Page: UIViewRepresentable {

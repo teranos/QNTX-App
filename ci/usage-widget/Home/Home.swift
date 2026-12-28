@@ -59,10 +59,18 @@ final class Home: XCTestCase {
     throw NotThere(what: "the second page")
   }
 
-  private func readsAgain() {
+  /// 「[Opus 5.6] The app is brought forward as it runs. Launched anew it is ended first, and on GitHub's Mac that hung for a」
+  /// 「[Opus 5.6] minute and failed (runs 52355433484 and 52378659275).」
+  @MainActor
+  private func readsAgain() throws {
     let app = XCUIApplication()
-    app.launchArguments = ["read again"]
-    app.launch()
+    app.activate()
+    let again = app.buttons["read again"]
+    guard again.waitForExistence(timeout: 30) else {
+      seen("no read again")
+      throw NotThere(what: "read again")
+    }
+    again.tap()
     firstPage()
   }
 
@@ -77,7 +85,7 @@ final class Home: XCTestCase {
     _ = try finds("it was asked to be")
     seen("7 a press the node did not do")
     try finds("Azure").tap()
-    readsAgain()
+    try readsAgain()
     try finds("the run's node is down", within: 60).tap()
     _ = try finds("it was asked to be")
     seen("8 not read, and why")
@@ -87,7 +95,7 @@ final class Home: XCTestCase {
     _ = try finds("Sentry Spans")
     seen("9 read again")
     try await node(is: "ended")
-    readsAgain()
+    try readsAgain()
     _ = try finds("open the app to log in", within: 60)
     seen("10 logged out")
     try await node(is: "up")
@@ -97,7 +105,7 @@ final class Home: XCTestCase {
   @MainActor
   func testLostAnswerIsNoSecondStep() async throws {
     try await node(is: "up")
-    readsAgain()
+    try readsAgain()
     _ = try finds("Sentry Spans", within: 60)
     try finds("Azure").tap()
     let shown = try finds("a day").label
