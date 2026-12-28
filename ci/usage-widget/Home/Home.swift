@@ -32,7 +32,8 @@ final class Home: XCTestCase {
     there.tap()
   }
 
-  /// 「[Opus 5.6] Has the node be down, ended (it ends the session), lost (it does a press and says nothing) or up.」
+  /// 「[Opus 5.6] Has the node be down, ended (it ends the session), lost (it does a press and says nothing), gone (it says」
+  /// 「[Opus 5.6] nothing at all to the widget, and does a press) or up.」
   private func node(is what: String) async throws {
     guard let at = URL(string: "https://localhost:8443/be/" + what) else { throw NotThere(what: what) }
     _ = try await URLSession.shared.data(from: at)
@@ -110,6 +111,17 @@ final class Home: XCTestCase {
     try steps("+$1")
     _ = try finds("max $\(was + 2) a day")
     seen("12 the next press")
+    try await node(is: "gone")
+    try steps("+$1")
+    _ = try finds("the max may have changed", within: 30)
+    seen("13 not read after it either")
+    try await node(is: "up")
+    try steps("+$1")
+    _ = try finds("this press was not sent", within: 30)
+    _ = try finds("max $\(was + 3) a day")
+    seen("14 not sent over one that was done")
+    try steps("+$1")
+    _ = try finds("max $\(was + 4) a day")
     try finds("Azure").tap()
     _ = try finds("Sentry Spans")
   }
