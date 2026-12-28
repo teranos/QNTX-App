@@ -1,0 +1,6 @@
+.cache/
+seen/
+UsageWidgetRun.xcodeproj/
+App/Info.plist
+App/App.entitlements
+Widget/

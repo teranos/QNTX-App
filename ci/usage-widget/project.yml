@@ -1,0 +1,95 @@
+# 「[Opus 5.6] The widget as it is built into the app, for the iPhone Simulator: teranos/ios-common's island (at $ISLAND)」
+# 「[Opus 5.6] with usage-widget/ compiled in as apple/ios-project.py does, in an app that is only a page logged in at」
+# 「[Opus 5.6] node.py. Generated with xcodegen by run.sh.」
+name: UsageWidgetRun
+options:
+  bundleIdPrefix: nl.abcd.usagewidget
+packages:
+  SacredError:
+    url: https://github.com/teranos/sacred-error
+    revision: 08be9e1b413c497bdb452a1cc621e161dd14d9de
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  UsageWidgetRun:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.2"
+    sources:
+      - path: App
+        excludes: ["*.plist", "*.entitlements"]
+      - path: ${ISLAND}/shared
+      - path: ${ISLAND}/app
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Usage run
+        NSSupportsLiveActivities: true
+        UILaunchScreen: {}
+        IslandNode: &node "https://localhost:8443"
+        IslandSession: &session qntx.session
+        IslandAgent: &agent usage-widget-run
+        IslandKeychain: &group nl.abcd.usagewidget.run.session
+    entitlements:
+      path: App/App.entitlements
+      properties:
+        keychain-access-groups: [nl.abcd.usagewidget.run, *group]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.abcd.usagewidget.run
+    scheme:
+      testTargets: [Home]
+    dependencies:
+      - target: IslandWidget
+        embed: true
+      - package: SacredError
+        products: [SacredError, SacredErrorReport]
+  IslandWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.2"
+    sources:
+      - path: ${ISLAND}/widget
+      - path: ${ISLAND}/shared
+      - path: ../../usage-widget
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Usage run
+        IslandMark: "꩜"
+        IslandName: qntx
+        IslandAccent: 7dba8a
+        IslandNode: *node
+        IslandSession: *session
+        IslandAgent: *agent
+        IslandKeychain: *group
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/Widget.entitlements
+      properties:
+        keychain-access-groups: [*group]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.abcd.usagewidget.run.island
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ISLAND_WIDGETS"
+    dependencies:
+      - package: SacredError
+        products: [SacredError, SacredErrorReport]
+  Home:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.2"
+    sources:
+      - path: Home
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: UsageWidgetRun
+    dependencies:
+      - target: UsageWidgetRun
