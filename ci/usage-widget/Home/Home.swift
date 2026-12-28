@@ -38,6 +38,18 @@ final class Home: XCTestCase {
     Thread.sleep(forTimeInterval: 1)
   }
 
+  /// 「[Opus 5.6] The phone on GitHub's Mac let a swipe go by once, and stood on its first page (run 52333373640).」
+  private func secondPage() throws {
+    let page = home.pageIndicators["Page control"]
+    for _ in 1...4 {
+      home.swipeLeft()
+      Thread.sleep(forTimeInterval: 3)
+      if (page.value as? String)?.hasPrefix("Page 1 ") != true { return }
+    }
+    seen("no second page")
+    throw NotThere(what: "the second page")
+  }
+
   private func readsAgain() {
     let app = XCUIApplication()
     app.launchArguments = ["read again"]
@@ -83,9 +95,10 @@ final class Home: XCTestCase {
     _ = try finds("max $2 a day")
     seen("3 stepped")
     try finds("Azure").tap()
+    _ = try finds("Sentry Spans")
     Thread.sleep(forTimeInterval: 2)
     seen("4 closed")
-    home.swipeLeft()
+    try secondPage()
     _ = try finds("Google")
     seen("5 large")
     try finds("Google").tap()
