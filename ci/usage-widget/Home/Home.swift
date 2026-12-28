@@ -24,6 +24,14 @@ final class Home: XCTestCase {
     return there
   }
 
+  /// 「[Opus 5.6] A max is pressed once it is seen: what can be found is there before it is drawn, and a tap in between the phone」
+  /// 「[Opus 5.6] let go by (its log has every press it took, and not that one).」
+  private func steps(_ words: String) throws {
+    let there = try finds(words)
+    Thread.sleep(forTimeInterval: 3)
+    there.tap()
+  }
+
   /// 「[Opus 5.6] Has the node be down, ended (it ends the session), lost (it does a press and says nothing) or up.」
   private func node(is what: String) async throws {
     guard let at = URL(string: "https://localhost:8443/be/" + what) else { throw NotThere(what: what) }
@@ -64,7 +72,7 @@ final class Home: XCTestCase {
     _ = try finds("Sentry Spans", within: 60)
     try await node(is: "down")
     try finds("Azure").tap()
-    try finds("+$1").tap()
+    try steps("+$1")
     _ = try finds("it was asked to be")
     seen("7 a press the node did not do")
     try finds("Azure").tap()
@@ -94,15 +102,16 @@ final class Home: XCTestCase {
     let shown = try finds("a day").label
     guard let was = shown.split(separator: "$").last.flatMap({ Int($0.prefix { $0.isNumber }) }) else { throw NotThere(what: shown) }
     try await node(is: "lost")
-    try finds("+$1").tap()
+    try steps("+$1")
     _ = try finds("the max here was read after it", within: 30)
     _ = try finds("max $\(was + 1) a day")
     seen("11 a press that was not answered")
     try await node(is: "up")
-    try finds("+$1").tap()
+    try steps("+$1")
     _ = try finds("max $\(was + 2) a day")
     seen("12 the next press")
     try finds("Azure").tap()
+    _ = try finds("Sentry Spans")
   }
 
   func testARowOpensAndItsMaxIsStepped() throws {
@@ -112,7 +121,7 @@ final class Home: XCTestCase {
     try finds("Azure").tap()
     _ = try finds("max $1 a day")
     seen("2 opened")
-    try finds("+$1").tap()
+    try steps("+$1")
     _ = try finds("max $2 a day")
     seen("3 stepped")
     try finds("Azure").tap()
