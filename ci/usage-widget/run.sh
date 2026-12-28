@@ -4,7 +4,7 @@
 # 「[Opus 5.6] The widget on a simulated iPhone's Home Screen, reading node.py and tapped by Home/Home.swift. What was seen」
 # 「[Opus 5.6] is left in seen/.」
 #
-#   ISLAND=<ios-common's island/> run.sh <the simulated iPhone's id> [again]
+#   「[Opus 5.6] ISLAND=<ios-common's island/> run.sh <the simulated iPhone's id> [again]」
 #
 # 「[Opus 5.6] again leaves the phone running, with the widget where it was put before.」
 set -euo pipefail
