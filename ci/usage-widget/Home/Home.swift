@@ -63,6 +63,7 @@ final class Home: XCTestCase {
   /// 「[Opus 5.6] came forward: on GitHub's Mac it stood on the screen while Xcode held it to be in the background for a minute,」
   /// 「[Opus 5.6] and failed (run 52412264406).」
   private func readsAgain() throws {
+    firstPage()
     let icon = home.icons.matching(NSPredicate(format: "label == %@ AND NOT (value CONTAINS %@)", "Usage run", "Widget")).firstMatch
     guard icon.waitForExistence(timeout: 15) else {
       seen("no icon")
