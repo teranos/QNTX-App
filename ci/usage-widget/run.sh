@@ -68,7 +68,7 @@ builds() {
   esac
   rm -f "$products"/*.xctestrun
   ${native[@]+"${native[@]}"} xcodebuild "${build[@]}" "${at[@]}" -project UsageWidgetRun.xcodeproj \
-    > .cache/build.log 2>&1 || { grep -F "error:" .cache/build.log | sort -u; tail -20 .cache/build.log; exit 1; }
+    > seen/build.txt 2>&1 || { grep -F "error:" seen/build.txt | sort -u; tail -20 seen/build.txt; exit 1; }
   [ "$products" = .cache/products ] || return 0
   taps_written_here
 }
@@ -86,8 +86,8 @@ so_far "built, $products"
 
 [ -f .cache/node.pem ] || openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost \
   -addext "subjectAltName=DNS:localhost" -addext "extendedKeyUsage=serverAuth" -keyout .cache/node.key -out .cache/node.pem 2> .cache/openssl.log
-: > .cache/asked.log
-python3 node.py .cache/node.pem .cache/node.key .cache/asked.log & node=$!
+: > seen/asked.txt
+python3 node.py .cache/node.pem .cache/node.key seen/asked.txt & node=$!
 trap 'kill $node' EXIT
 xcrun simctl bootstatus "$phone" -b > /dev/null
 xcrun simctl keychain "$phone" add-root-cert .cache/node.pem
@@ -100,14 +100,14 @@ so_far "the widget is on the Home Screen"
 # 「[Opus 5.6] two (run 52338559194), and nothing said why: what the phone showed and what the app logged is kept now.」
 waits_for() {
   for _ in $(seq 300); do
-    if grep -qF -- "$1" .cache/asked.log; then
+    if grep -qF -- "$1" seen/asked.txt; then
       so_far "the node was asked $1"
       return 0
     fi
     sleep 1
   done
   so_far "the node was not asked in five minutes: $1"
-  cat .cache/asked.log
+  cat seen/asked.txt
   xcrun simctl io "$phone" screenshot seen/not-asked.png > /dev/null 2>&1 || echo "no picture was taken"
   xcrun simctl spawn "$phone" log show --last 6m --style compact --predicate 'process == "UsageWidgetRun"' > seen/not-asked.txt 2>&1 ||
     echo "what the app logged was not read"
@@ -125,15 +125,14 @@ waits_for "GET /api/usage/widget"
 
 passed=0
 ${native[@]+"${native[@]}"} xcodebuild test-without-building -xctestrun "$(echo "$products"/*.xctestrun)" -destination "id=$phone" \
-  -resultBundlePath .cache/run.xcresult > .cache/test.log 2>&1 || passed=$?
+  -resultBundlePath .cache/run.xcresult > seen/taps.txt 2>&1 || passed=$?
 [ ! -d .cache/run.xcresult ] || xcrun xcresulttool export attachments --path .cache/run.xcresult --output-path seen
 # 「[Opus 5.6] Why it ended as it did is said here, and is kept whole beside the pictures.」
-cp .cache/test.log seen/taps.txt
 xcrun simctl io "$phone" screenshot seen/at-the-end.png > /dev/null 2>&1 || echo "no picture was taken at the end"
 if [ "$passed" != 0 ]; then
-  grep -F "error:" .cache/test.log || true
-  tail -60 .cache/test.log
+  grep -F "error:" seen/taps.txt || true
+  tail -60 seen/taps.txt
 fi
 so_far "the run ended with $passed; the node was asked:"
-cat .cache/asked.log
+cat seen/asked.txt
 exit "$passed"
