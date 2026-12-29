@@ -59,20 +59,21 @@ final class Home: XCTestCase {
     throw NotThere(what: "the second page")
   }
 
-  /// 「[Opus 5.6] The app is brought forward as it runs. Launched anew it is ended first, and on GitHub's Mac that hung for a」
-  /// 「[Opus 5.6] minute and failed (runs 52355433484 and 52378659275).」
-  @MainActor
+  /// 「[Opus 5.6] The app is opened as a person does, by its icon, and tapped where it stands. Xcode does not have to know that it」
+  /// 「[Opus 5.6] came forward: on GitHub's Mac it stood on the screen while Xcode held it to be in the background for a minute,」
+  /// 「[Opus 5.6] and failed (run 52412264406).」
   private func readsAgain() throws {
-    let app = XCUIApplication()
-    app.activate()
-    let again = app.buttons["read again"]
-    guard again.waitForExistence(timeout: 30) else {
-      seen("no read again")
-      throw NotThere(what: "read again")
+    let icon = home.icons.matching(NSPredicate(format: "label == %@ AND NOT (value CONTAINS %@)", "Usage run", "Widget")).firstMatch
+    guard icon.waitForExistence(timeout: 15) else {
+      seen("no icon")
+      throw NotThere(what: "the app's icon")
     }
+    icon.tap()
     // 「[Opus 5.6] What was drawn less than five seconds ago the widget does not ask the node for again (UsageRead.swift, now).」
-    Thread.sleep(forTimeInterval: 6)
-    again.tap()
+    Thread.sleep(forTimeInterval: 8)
+    seen("the app")
+    home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    Thread.sleep(forTimeInterval: 1)
     firstPage()
   }
 
