@@ -112,6 +112,9 @@ WidgetAsks.does = .losesAll
 await press()
 WidgetAsks.does = .answers
 await Usage.again()
+read = await shown()
+holds("it is said that the max was read, and no more that it was not", says(read) == "max $2 a day"
+  && under(read).contains("the max here was read after it") && !under(read).contains("may have changed"))
 await press(seen: "max $1 a day")
 holds("a press on the old max is not a second dollar", WidgetAsks.most == 2)
 
