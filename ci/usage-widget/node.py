@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """「[Opus 5.6] A node for the widget to ask in run.sh: its rows as teranos/QNTX server/usage/widget.go answers them,」
 「[Opus 5.6] with amounts that are made up. What it is asked it writes to a log, a line each. Asked for /be/down it answers」
-「[Opus 5.6] the widget 503 from then on, for /be/ended 401, and for /be/up its rows again. For /be/lost it does what is」
-「[Opus 5.6] pressed and hangs up without a word, and for /be/gone it does so whatever the widget asks.」
+「[Opus 5.6] the widget 503 from then on, for /be/ended 401, and for /be/up its rows again.」
 「[Opus 5.6] /asked is how often the widget asked for its rows.」
 
     node.py <certificate> <key> <log>
@@ -73,11 +72,6 @@ class Node(BaseHTTPRequestHandler):
         if self.command == "POST":
             step = json.loads(sent)
             most[step["row"]] = max(1, most[step["row"]] + step["by"])
-        if stands["as"] == "gone" or (stands["as"] == "lost" and self.command == "POST"):
-            with open(LOG, "a") as log:
-                log.write("UNANSWERED %s %s\n" % (self.command, sent.decode()))
-            self.close_connection = True
-            return None
         return self.answers(200, rows())
 
     do_GET = do_POST = asked

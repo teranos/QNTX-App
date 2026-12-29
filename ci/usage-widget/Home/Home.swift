@@ -32,8 +32,8 @@ final class Home: XCTestCase {
     there.tap()
   }
 
-  /// 「[Opus 5.6] Has the node be down, ended (it ends the session), lost (it does a press and says nothing), gone (it says」
-  /// 「[Opus 5.6] nothing at all to the widget, and does a press) or up.」
+  /// 「[Opus 5.6] Has the node be down, ended (it ends the session) or up. A press whose answer is lost needs no phone, and is」
+  /// 「[Opus 5.6] taken through the widget's own code in ci/usage-presses.」
   private func node(is what: String) async throws {
     guard let at = URL(string: "https://localhost:8443/be/" + what) else { throw NotThere(what: what) }
     _ = try await URLSession.shared.data(from: at)
@@ -119,43 +119,6 @@ final class Home: XCTestCase {
     _ = try finds("open the app to log in", within: 60)
     seen("10 logged out")
     try await node(is: "up")
-  }
-
-  /// 「[Opus 5.6] A press that was done, and whose answer was lost, is not done twice.」
-  @MainActor
-  func testLostAnswerIsNoSecondStep() async throws {
-    try await node(is: "up")
-    try await readsAgain()
-    _ = try finds("Sentry Spans", within: 60)
-    try finds("Azure").tap()
-    let shown = try finds("a day").label
-    guard let was = shown.split(separator: "$").last.flatMap({ Int($0.prefix { $0.isNumber }) }) else { throw NotThere(what: shown) }
-    try await node(is: "lost")
-    try steps("+$1")
-    _ = try finds("the max here was read after it", within: 30)
-    _ = try finds("max $\(was + 1) a day")
-    seen("11 a press that was not answered")
-    try await node(is: "up")
-    try steps("+$1")
-    _ = try finds("max $\(was + 2) a day")
-    seen("12 the next press")
-    try await node(is: "gone")
-    try steps("+$1")
-    _ = try finds("the max may have changed", within: 30)
-    seen("13 not read after it either")
-    try await readsAgain()
-    _ = try finds("the node did not answer", within: 30)
-    _ = try finds("the max may have changed", within: 30)
-    seen("13 not read again, and still said")
-    try await node(is: "up")
-    try steps("+$1")
-    _ = try finds("this press was not sent", within: 30)
-    _ = try finds("max $\(was + 3) a day")
-    seen("14 not sent over one that was done")
-    try steps("+$1")
-    _ = try finds("max $\(was + 4) a day")
-    try finds("Azure").tap()
-    _ = try finds("Sentry Spans")
   }
 
   func testARowOpensAndItsMaxIsStepped() throws {
