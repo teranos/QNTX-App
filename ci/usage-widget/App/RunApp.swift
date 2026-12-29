@@ -10,7 +10,9 @@ struct RunApp: App {
   var body: some Scene {
     WindowGroup {
       Page().ignoresSafeArea().overlay {
-        Button("read again") { WidgetCenter.shared.reloadAllTimelines() }.buttonStyle(.borderedProminent)
+        Button { WidgetCenter.shared.reloadAllTimelines() } label: {
+          Text("read again").frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+        }
       }
     }
   }

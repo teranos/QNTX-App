@@ -32,8 +32,8 @@ final class Home: XCTestCase {
     there.tap()
   }
 
-  /// 「[Opus 5.6] Has the node be down, ended (it ends the session), lost (it does a press and says nothing), gone (it says」
-  /// 「[Opus 5.6] nothing at all to the widget, and does a press) or up.」
+  /// 「[Opus 5.6] Has the node be down, ended (it ends the session) or up. A press whose answer is lost needs no phone, and is」
+  /// 「[Opus 5.6] taken through the widget's own code in ci/usage-presses.」
   private func node(is what: String) async throws {
     guard let at = URL(string: "https://localhost:8443/be/" + what) else { throw NotThere(what: what) }
     _ = try await URLSession.shared.data(from: at)
@@ -59,21 +59,39 @@ final class Home: XCTestCase {
     throw NotThere(what: "the second page")
   }
 
-  /// 「[Opus 5.6] The app is brought forward as it runs. Launched anew it is ended first, and on GitHub's Mac that hung for a」
-  /// 「[Opus 5.6] minute and failed (runs 52355433484 and 52378659275).」
+  /// 「[Opus 5.6] The app is opened as a person does, by its icon, and tapped where it stands. Xcode does not have to know that it」
+  /// 「[Opus 5.6] came forward: on GitHub's Mac it stood on the screen while Xcode held it to be in the background for a minute,」
+  /// 「[Opus 5.6] and failed (run 52412264406).」
   @MainActor
-  private func readsAgain() throws {
-    let app = XCUIApplication()
-    app.activate()
-    let again = app.buttons["read again"]
-    guard again.waitForExistence(timeout: 30) else {
-      seen("no read again")
-      throw NotThere(what: "read again")
-    }
-    // 「[Opus 5.6] What was drawn less than five seconds ago the widget does not ask the node for again (UsageRead.swift, now).」
-    Thread.sleep(forTimeInterval: 6)
-    again.tap()
+  private func readsAgain() async throws {
+    let before = try await asked()
     firstPage()
+    let icon = home.icons.matching(NSPredicate(format: "label == %@ AND NOT (value CONTAINS %@)", "Usage run", "Widget")).firstMatch
+    guard icon.waitForExistence(timeout: 15) else {
+      seen("no icon")
+      throw NotThere(what: "the app's icon")
+    }
+    icon.tap()
+    // 「[Opus 5.6] What was drawn less than five seconds ago the widget does not ask the node for again (UsageRead.swift, now).」
+    try await Task.sleep(for: .seconds(8))
+    seen("the app")
+    home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    try await Task.sleep(for: .seconds(1))
+    firstPage()
+    // 「[Opus 5.6] The system has it read when it wants to, 20 seconds later once, and what was tapped meanwhile was tapped on」
+    // 「[Opus 5.6] other rows (run 52421227289).」
+    for _ in 1...60 {
+      if try await asked() > before { return try await Task.sleep(for: .seconds(3)) }
+      try await Task.sleep(for: .seconds(1))
+    }
+    seen("not asked again")
+    throw NotThere(what: "the widget asking again")
+  }
+
+  /// 「[Opus 5.6] How often the widget asked the node for its rows.」
+  private func asked() async throws -> Int {
+    guard let at = URL(string: "https://localhost:8443/asked") else { throw NotThere(what: "asked") }
+    return try JSONDecoder().decode(Int.self, from: try await URLSession.shared.data(from: at).0)
   }
 
   /// 「[Opus 5.6] An app is launched on the main thread alone.」
@@ -87,7 +105,7 @@ final class Home: XCTestCase {
     _ = try finds("it was asked to be")
     seen("7 a press the node did not do")
     try finds("Azure").tap()
-    try readsAgain()
+    try await readsAgain()
     try finds("the run's node is down", within: 60).tap()
     _ = try finds("it was asked to be")
     seen("8 not read, and why")
@@ -97,47 +115,10 @@ final class Home: XCTestCase {
     _ = try finds("Sentry Spans")
     seen("9 read again")
     try await node(is: "ended")
-    try readsAgain()
+    try await readsAgain()
     _ = try finds("open the app to log in", within: 60)
     seen("10 logged out")
     try await node(is: "up")
-  }
-
-  /// 「[Opus 5.6] A press that was done, and whose answer was lost, is not done twice.」
-  @MainActor
-  func testLostAnswerIsNoSecondStep() async throws {
-    try await node(is: "up")
-    try readsAgain()
-    _ = try finds("Sentry Spans", within: 60)
-    try finds("Azure").tap()
-    let shown = try finds("a day").label
-    guard let was = shown.split(separator: "$").last.flatMap({ Int($0.prefix { $0.isNumber }) }) else { throw NotThere(what: shown) }
-    try await node(is: "lost")
-    try steps("+$1")
-    _ = try finds("the max here was read after it", within: 30)
-    _ = try finds("max $\(was + 1) a day")
-    seen("11 a press that was not answered")
-    try await node(is: "up")
-    try steps("+$1")
-    _ = try finds("max $\(was + 2) a day")
-    seen("12 the next press")
-    try await node(is: "gone")
-    try steps("+$1")
-    _ = try finds("the max may have changed", within: 30)
-    seen("13 not read after it either")
-    try readsAgain()
-    _ = try finds("the node did not answer", within: 30)
-    _ = try finds("the max may have changed", within: 30)
-    seen("13 not read again, and still said")
-    try await node(is: "up")
-    try steps("+$1")
-    _ = try finds("this press was not sent", within: 30)
-    _ = try finds("max $\(was + 3) a day")
-    seen("14 not sent over one that was done")
-    try steps("+$1")
-    _ = try finds("max $\(was + 4) a day")
-    try finds("Azure").tap()
-    _ = try finds("Sentry Spans")
   }
 
   func testARowOpensAndItsMaxIsStepped() throws {

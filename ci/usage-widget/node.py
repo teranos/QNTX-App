@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """「[Opus 5.6] A node for the widget to ask in run.sh: its rows as teranos/QNTX server/usage/widget.go answers them,」
 「[Opus 5.6] with amounts that are made up. What it is asked it writes to a log, a line each. Asked for /be/down it answers」
-「[Opus 5.6] the widget 503 from then on, for /be/ended 401, and for /be/up its rows again. For /be/lost it does what is」
-「[Opus 5.6] pressed and hangs up without a word, and for /be/gone it does so whatever the widget asks.」
+「[Opus 5.6] the widget 503 from then on, for /be/ended 401, and for /be/up its rows again.」
+「[Opus 5.6] /asked is how often the widget asked for its rows.」
 
     node.py <certificate> <key> <log>
 """
@@ -12,7 +12,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CERTIFICATE, KEY, LOG = sys.argv[1:4]
-stands = {"as": "up"}
+stands = {"as": "up", "asked": 0}
 SESSION = "a-session-of-the-run"
 most = {"Azure": 1, "AWS": 40, "Google": 20, "GitHub": 25}
 
@@ -58,6 +58,10 @@ class Node(BaseHTTPRequestHandler):
         if self.path.startswith("/be/"):
             stands["as"] = self.path.removeprefix("/be/")
             return self.answers(200, {})
+        if self.path == "/asked":
+            return self.answers(200, stands["asked"])
+        if self.path.startswith("/api/usage/widget"):
+            stands["asked"] += 1
         if not self.path.startswith("/api/usage/widget"):
             return self.answers(200, {})
         if stands["as"] == "ended" or self.headers.get("Authorization") != "Bearer " + SESSION:
@@ -68,11 +72,6 @@ class Node(BaseHTTPRequestHandler):
         if self.command == "POST":
             step = json.loads(sent)
             most[step["row"]] = max(1, most[step["row"]] + step["by"])
-        if stands["as"] == "gone" or (stands["as"] == "lost" and self.command == "POST"):
-            with open(LOG, "a") as log:
-                log.write("UNANSWERED %s %s\n" % (self.command, sent.decode()))
-            self.close_connection = True
-            return None
         return self.answers(200, rows())
 
     do_GET = do_POST = asked

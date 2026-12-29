@@ -73,7 +73,11 @@ in
         }
         { run = "brew install xcodegen"; }
         xcode.boot
-        { run = ''ISLAND="$PWD/ios-common/island" ci/usage-widget/run.sh "$UDID"''; }
+        # 「[Opus 5.6] It ends before its job does, so that what it left is kept: run 52426589800 left nothing to read.」
+        {
+          run = ''ISLAND="$PWD/ios-common/island" ci/usage-widget/run.sh "$UDID"'';
+          timeout-minutes = 35;
+        }
         (seen "usage-tapped" "ci/usage-widget/seen")
       ];
     };

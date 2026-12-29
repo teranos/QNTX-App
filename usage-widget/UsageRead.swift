@@ -44,6 +44,14 @@ struct UsageRead: Codable, Hashable {
     var row: String
     var became: UsageFailure
     var at: Date
+    /// 「[Opus 5.6] Why it got no answer, while the max was not read after it either.」
+    var unread: UsageFailure?
+
+    /// 「[Opus 5.6] The same, once the max was read.」
+    var read: Press {
+      guard let unread else { return self }
+      return Press(row: row, became: unread.and(Usage.readAfter), at: at)
+    }
   }
   var press: Press?
   /// 「[Opus 5.6] The app keeps no session: the widget is not drawn anew until the app has it drawn.」
@@ -76,6 +84,10 @@ struct UsageRead: Codable, Hashable {
   }
 }
 
+extension UsageFailure {
+  fileprivate func and(_ became: String) -> UsageFailure { UsageFailure(title: title, why: why + "\n" + became) }
+}
+
 /// 「[Opus 5.6] Does one thing after the other, in the order they came: two quick presses are two steps.」
 private actor OneByOne {
   private var last: Task<Void, Never>?
@@ -97,6 +109,7 @@ enum Usage {
   /// 「[Opus 5.6] A press on a row was sent, and nothing the node said since tells whether it was done.」
   private static let unansweredAs = "usage.unanswered."
   private static let presses = OneByOne()
+  fileprivate static let readAfter = "the max here was read after it"
   private static var held: UserDefaults { .standard }
 
   /// 「[Opus 5.6] The node names a time in the phone's own zone.」
@@ -153,15 +166,16 @@ enum Usage {
     let stands = await read { try await WidgetAsks.node(asked) }
     guard let since = stands.failed else {
       held.set(false, forKey: unanswered)
-      return says(failed, "the max here was read after it", under: row)
+      return says(failed, readAfter, under: row)
     }
     // 「[Opus 5.6] Logged out since, that is what there is to do something about.」
-    says(stands.loggedOut ? since : failed, "the max may have changed: it was not read after the press", under: row)
+    let shown = (stands.loggedOut ? since : failed).and("the max may have changed: it was not read after the press")
+    tells(UsageRead.Press(row: row, became: shown, at: Date(), unread: failed))
   }
 
   /// 「[Opus 5.6] What became of a press stands under its row, with what failed whole above it.」
   private static func says(_ failed: UsageFailure, _ became: String, under row: String) {
-    tells(UsageRead.Press(row: row, became: UsageFailure(title: failed.title, why: failed.why + "\n" + became), at: Date()))
+    tells(UsageRead.Press(row: row, became: failed.and(became), at: Date()))
   }
 
   private static func tells(_ press: UsageRead.Press?) {
@@ -178,7 +192,7 @@ enum Usage {
     var read: UsageRead
     do {
       let said = try JSONDecoder().decode(UsageSaid.self, from: try await asks())
-      let press = kept().press.flatMap { Date().timeIntervalSince($0.at) < seenWithin ? $0 : nil }
+      let press = kept().press.flatMap { Date().timeIntervalSince($0.at) < seenWithin ? $0.read : nil }
       read = UsageRead(said: said, at: Date(), press: press)
     } catch {
       read = kept()
